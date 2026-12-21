@@ -244,7 +244,9 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <script>
 {
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!document.querySelector('.sheet.on')){reloaded=true;location.reload()}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}));}
 const BASE=[
 // id, nom, kcal, prot, gluc, lip (pour 100 g), [poids d'une unité, nom unité]
 ['poulet','Blanc de poulet ou de dinde',110,23,0,1.5],
