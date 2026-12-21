@@ -167,7 +167,7 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <section class="view" id="v-recettes">
   <header><h1>Recettes</h1><button class="add" id="newRec">+ Nouvelle recette</button></header>
-  <p class="note">Entre les ingrédients crus de ta recette et le nombre de portions. Tu pourras ensuite ajouter « 1 portion » à un repas en un geste.</p>
+  <p class="note">Les recettes de ton plan et des idées de batch cooking sont déjà là, avec leur préparation. Touche une recette pour l’ajuster, ou crée les tiennes. Ensuite, ajoute « 1 portion » à un repas en un geste.</p>
   <div class="card"><ul id="rlist"></ul></div>
 </section>
 
@@ -452,12 +452,12 @@ const BASE=[
 ].map(([id,n,k,p,c,f,u,un])=>({id:'b_'+id,n,k,p,c,f,u:u||0,un:un||'',base:1}));
 
 const SHOP=[
-['Viandes et poissons',['Filets de poulet : 1 kg (4 déjeuners et le wrap)','Bœuf haché 5 % : 500 g (chili des mardi et jeudi, plus 1 portion à congeler)','Steaks hachés 5 % : 2 de 100 g (dîner du jeudi)','Rôti de dinde : 1 de 500 à 600 g (déjeuner du dimanche, le reste en sandwich)','Saumon : 1 pavé de 150 g','Cabillaud : 1 pavé d’environ 220 g (frais ou surgelé)','Thon au naturel : 2 boîtes de 140 g','Jambon blanc : 2 paquets de 4 tranches']],
-['Frais',['Œufs : 24 (2 boîtes de 12)','Blancs d’œufs : 1 brique de 500 g','Skyr nature : 2 kg (4 pots de 500 g)','Yaourt grec nature : 1 pot (sauce du wrap)','Lait demi-écrémé : 1 L']],
-['Féculents',['Flocons d’avoine : 1 paquet de 500 g','Riz basmati : 1 paquet de 500 g','Quinoa : 1 paquet de 250 à 500 g','Pâtes complètes : 1 paquet de 500 g','Pommes de terre : 1 filet de 1 kg','Patates douces : 2','Pain complet tranché : 1','Wraps complets : 1 paquet']],
-['Fruits et légumes',['Courgettes : 4','Poivrons : 3','Oignons : 4','Ail : 1 tête','Brocolis : 2','Carottes : 1 kg (soupe et crudités)','Poireaux : 2 (soupe)','Tomates : 4','Salade : 1','Haricots verts surgelés : 1 sachet','Fruits rouges surgelés : 1 sachet de 500 g','Bananes : 6','Pommes : 5','Citrons : 2']],
-['Épicerie (à vérifier dans tes placards)',['Haricots rouges : 1 boîte de 400 g','Tomates concassées : 2 boîtes de 400 g','Huile d’olive : 1 bouteille','Amandes nature : 1 sachet de 100 à 125 g','Olives : 1 petit bocal','Chocolat noir 85 % : 1 tablette','Bouillon de légumes en cube : 1 boîte (soupe)','Épices : paprika fumé, cumin, piment, basilic séché, sel, poivre','Balance de cuisine, si tu n’en as pas']]
-].map(([r,its],ri)=>[r,its.map((n,i)=>({id:'w1_'+ri+'_'+i,n}))]);
+['Viandes et poissons',[['Filets de poulet : 1 kg (4 déjeuners et le wrap)','escalopes de dinde, ou filet mignon de porc'],['Bœuf haché 5 % : 500 g (chili des mardi et jeudi, plus 1 portion à congeler)','dinde hachée, ou haché de veau'],['Steaks hachés 5 % : 2 de 100 g (dîner du jeudi)','2 escalopes de dinde, ou 2 pavés de saumon'],['Rôti de dinde : 1 de 500 à 600 g (déjeuner du dimanche, le reste en sandwich)','filet mignon de porc, ou rôti de porc dans le filet'],['Saumon : 1 pavé de 150 g','truite, ou maquereau'],['Cabillaud : 1 pavé d’environ 220 g (frais ou surgelé)','colin ou lieu, ou merlu'],['Thon au naturel : 2 boîtes de 140 g','sardines à l’huile égouttées, ou maquereau au naturel'],['Jambon blanc : 2 paquets de 4 tranches','blanc de poulet ou de dinde en tranches']]],
+['Frais',[['Œufs : 24 (2 boîtes de 12)'],['Blancs d’œufs : 1 brique de 500 g','œufs entiers en plus, ou 200 g de skyr'],['Skyr nature : 2 kg (4 pots de 500 g)','fromage blanc 0 %, ou yaourt grec 0 %'],['Yaourt grec nature : 1 pot (sauce du wrap)','skyr nature, ou fromage blanc'],['Lait demi-écrémé : 1 L','lait écrémé, ou boisson au soja']]],
+['Féculents',[['Flocons d’avoine : 1 paquet de 500 g','muesli sans sucre ajouté'],['Riz basmati : 1 paquet de 500 g','riz complet, ou boulgour'],['Quinoa : 1 paquet de 250 à 500 g','boulgour, ou semoule complète'],['Pâtes complètes : 1 paquet de 500 g','pâtes classiques, ou pâtes de lentilles'],['Pommes de terre : 1 filet de 1 kg','patates douces, ou riz'],['Patates douces : 2','pommes de terre, ou courge butternut'],['Pain complet tranché : 1','pain de seigle, ou pain aux céréales'],['Wraps complets : 1 paquet','pains pita complets, ou galettes de sarrasin']]],
+['Fruits et légumes',[['Courgettes : 4','aubergines, ou champignons'],['Poivrons : 3','tomates, ou carottes'],['Oignons : 4'],['Ail : 1 tête'],['Brocolis : 2','chou-fleur, ou haricots verts'],['Carottes : 1 kg (soupe et crudités)','potiron, ou panais'],['Poireaux : 2 (soupe)','oignons, ou céleri'],['Tomates : 4'],['Salade : 1','mâche, ou roquette'],['Haricots verts surgelés : 1 sachet','brocolis surgelés, ou épinards'],['Fruits rouges surgelés : 1 sachet de 500 g','1 pomme ou 1 poire coupée, ou myrtilles'],['Bananes : 6','pommes, ou poires'],['Pommes : 5','poires, ou clémentines'],['Citrons : 2']]],
+['Épicerie (à vérifier dans tes placards)',[['Haricots rouges : 1 boîte de 400 g','pois chiches, ou lentilles cuites'],['Tomates concassées : 2 boîtes de 400 g'],['Huile d’olive : 1 bouteille'],['Amandes nature : 1 sachet de 100 à 125 g','noix, ou noisettes'],['Olives : 1 petit bocal','câpres, ou tomates séchées'],['Chocolat noir 85 % : 1 tablette','chocolat noir 70 % (1 carré de moins)'],['Bouillon de légumes en cube : 1 boîte (soupe)'],['Épices : paprika fumé, cumin, piment, basilic séché, sel, poivre'],['Balance de cuisine, si tu n’en as pas']]]
+].map(([r,its],ri)=>[r,its.map(([n,alt],i)=>({id:'w1_'+ri+'_'+i,n,alt}))]);
 const MEALS=[['pdj','Petit-déjeuner'],['dej','Déjeuner'],['col','Collation'],['din','Dîner']];
 const DEFGOAL={k:2150,p:170,c:210,f:70,w:4};const GOURDE=75;
 const $=i=>document.getElementById(i);
@@ -494,7 +494,29 @@ const hit=(q,n)=>q.split(/\s+/).every(w=>n.includes(w));
 function cqSearch(q,have,max){if(q.length<2)return[];const w0=q.split(/\s+/)[0];
   return CQ.filter(f=>!have.has(f.id)&&hit(q,f.s)).sort((a,b)=>(a.s.startsWith(w0)?0:1)-(b.s.startsWith(w0)?0:1)||a.n.length-b.n.length).slice(0,max)}
 const findFood=id=>foods().find(f=>f.id===id)||CQ.find(f=>f.id===id);
-const recipes=()=>Object.keys(S).filter(k=>k.startsWith('r_')).map(k=>S[k]).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+const BASE_REC=[
+{id:'r_plan_box',n:'Box poulet, riz et légumes rôtis (batch)',por:5,items:[['poulet',1000],['riz',350],['courgette',400],['poivron',300],['oignon',200],['brocoli',400],['huile',40]],how:'Four à 200 °C. Marine le poulet (huile, paprika fumé, ail, citron, sel, poivre). Légumes coupés sur une plaque 35 min, poulet 20 à 25 min. Cuis le riz. Répartis en 5 boîtes, congèle celles de jeudi et vendredi.'},
+{id:'r_plan_chili',n:'Chili con carne (batch)',por:4,items:[['boeuf5',500],['hrouges',240],['tomconc',800],['oignon',150],['poivron',150],['riz',280],['huile',10]],how:'Fais revenir oignon et poivron dans l’huile, ajoute le bœuf. Ajoute haricots rouges égouttés, tomates, cumin, paprika, piment. 30 min à feu doux. Sers avec le riz.'},
+{id:'r_plan_bol',n:'Bol skyr, avoine et fruits rouges',por:1,items:[['skyr',250],['avoine',50],['frouges',100],['amandes',10]],how:'Mélange le skyr et l’avoine, ajoute les fruits rouges (décongelés la veille au frigo) et les amandes.'},
+{id:'r_plan_omelette',n:'Omelette, pommes de terre et salade',por:1,items:[['oeuf',180],['blancoeuf',100],['pdt',300],['salade',80],['huile',10]],how:'Pommes de terre en cubes, 20 min à la vapeur ou à l’eau puis dorées à la poêle. Bats 3 œufs et les blancs, cuis à feu moyen. Salade à côté.'},
+{id:'r_plan_saumon',n:'Saumon au four, quinoa et haricots verts',por:1,items:[['saumon',150],['quinoa',70],['hverts',250],['huile',5]],how:'Saumon 15 min à 200 °C avec citron et aneth. Quinoa 12 min dans l’eau bouillante. Haricots verts vapeur 10 min.'},
+{id:'r_plan_pates',n:'Pâtes complètes au thon, tomate et olives',por:1,items:[['pates',80],['thon',140],['tomconc',150],['olives',20],['huile',5]],how:'Cuis les pâtes. Réchauffe tomates, thon, olives et basilic 5 min. Mélange.'},
+{id:'r_plan_steak',n:'Steak haché, patate douce et brocoli',por:1,items:[['boeuf5',180],['patate',280],['brocoli',250],['huile',5]],how:'Patate douce en frites, 30 min au four à 200 °C. Brocoli vapeur 8 min. Steak 3 min par face.'},
+{id:'r_plan_cabillaud',n:'Cabillaud en papillote, riz et courgettes',por:1,items:[['cabillaud',220],['riz',70],['courgette',250],['huile',10]],how:'Cabillaud et rondelles de courgette dans du papier cuisson avec citron, huile, sel, poivre. 20 min à 200 °C. Riz à côté.'},
+{id:'r_plan_wrap',n:'Wraps poulet, crudités et sauce yaourt',por:1,items:[['wrap',120],['poulet',150],['ygrec',50],['tomate',100],['salade',30]],how:'Poulet du batch en lamelles. Sauce : yaourt grec, citron, ail, herbes. Garnis 2 wraps avec poulet, crudités et sauce.'},
+{id:'r_plan_oats',n:'Overnight oats protéinés',por:1,items:[['avoine',60],['lait',200],['whey',30],['frouges',80]],how:'Le soir, mélange avoine, lait et whey (ou 150 g de skyr) dans un bocal. Ajoute les fruits rouges. Au frigo pour la nuit.'},
+{id:'r_plan_pancakes',n:'Pancakes avoine, œufs et banane',por:1,items:[['avoine',60],['oeuf',120],['banane',120],['skyr',150]],how:'Mixe avoine, 2 œufs et banane. Petits pancakes à la poêle antiadhésive, 2 min par face. Sers avec le skyr.'},
+{id:'r_plan_roti',n:'Rôti de dinde, pommes de terre et légumes',por:4,items:[['roti',600],['pdt',1000],['legumes',800],['huile',20]],how:'Rôti 50 à 60 min à 180 °C, pommes de terre et légumes autour avec l’huile. Le reste fait des sandwichs.'},
+{id:'r_plan_soupe',n:'Soupe de légumes maison',por:4,items:[['poireau',400],['carotte',400],['pdt',300],['oignon',100],['huile',10]],how:'Fais suer oignon et poireau, ajoute carottes et pommes de terre, couvre d’eau avec 1 cube de bouillon. 25 min puis mixe. Accompagne de pain complet et jambon ou œufs.'},
+{id:'r_idee_curry',n:'Curry de poulet aux lentilles (batch)',por:5,items:[['poulet',750],['lentilles',200],['tomconc',400],['creme15',100],['oignon',150],['epinards',300],['riz',300]],how:'Fais revenir oignon et poulet en dés avec 2 c. à soupe de curry. Ajoute lentilles, tomates et 500 ml d’eau, 25 min. Ajoute épinards et crème en fin de cuisson. Riz à côté.'},
+{id:'r_idee_boulettes',n:'Boulettes de dinde, sauce tomate et boulgour (batch)',por:4,items:[['escdinde',600],['oeuf',60],['tomconc',800],['boulgour',280],['courgette',400],['huile',10]],how:'Mixe la dinde avec l’œuf, ail, persil, sel. Forme des boulettes, dore-les, puis mijote 20 min dans la tomate avec les courgettes. Boulgour 12 min.'},
+{id:'r_idee_porc',n:'Filet mignon à la moutarde, haricots verts et pommes de terre (batch)',por:4,items:[['porc_filet',700],['moutarde',40],['creme15',100],['hverts',800],['pdt',1000]],how:'Filet mignon badigeonné de moutarde, 30 min à 190 °C. Sauce : jus de cuisson et crème. Pommes de terre et haricots verts vapeur.'},
+{id:'r_idee_crevettes',n:'Poêlée crevettes, riz et légumes',por:2,items:[['crevettes',300],['riz',140],['legumes_poelee',500],['sauce_soja',30],['huile',10]],how:'Saute les légumes 8 min, ajoute crevettes et sauce soja 3 min, puis le riz cuit. Option : gingembre et ail.'}
+].map(r=>({...r,items:r.items.map(([f,g])=>({fid:'b_'+f,g})),base:1}));
+function recipes(){const m={};BASE_REC.forEach(r=>m[r.id]=r);
+  for(const k in S)if(k.startsWith('r_')){const v=S[k];if(v.hidden){delete m[v.id||k];continue}m[k]={...v,base:m[k]?1:0}}
+  return Object.values(m).sort((a,b)=>(b.base?0:1)-(a.base?0:1)||a.n.localeCompare(b.n,'fr'))}
+const findRec=id=>recipes().find(r=>r.id===id);
 function recTot(r){const fm={};foods().forEach(f=>fm[f.id]=f);const t={k:0,p:0,c:0,f:0,g:0};
   (r.items||[]).forEach(i=>{const f=fm[i.fid]||i.snap;if(!f)return;t.g+=i.g;for(const x of['k','p','c','f'])t[x]+=f[x]*i.g/100});return t}
 const day=d=>({entries:[],...(get('d_'+d)||{})});
@@ -559,7 +581,7 @@ function openAdd(meal){
   $('aq').oninput=list;list();
   $('ascan').onclick=()=>scan(meal);
   $('alist').onclick=e=>{const b=e.target.closest('[data-pid]');if(!b)return;const id=b.dataset.pid;
-    const it=id.startsWith('r_')?{...get(id),rec:1}:findFood(id);if(!it)return;pick.item=it;detail()};
+    const it=id.startsWith('r_')?{...findRec(id),rec:1}:findFood(id);if(!it)return;pick.item=it;detail()};
 }
 function detail(){
   const it=pick.item,isR=!!it.rec;
@@ -694,11 +716,11 @@ $('bkImport').onclick=()=>{const t=$('bkPaste').value.trim();if(t){restore(t);$(
 /* ---------- Recettes ---------- */
 function renderRecs(){
   const rs=recipes();
-  $('rlist').innerHTML=rs.length?rs.map(r=>{const t=recTot(r),pp=r.por||1;return `<li><button class="it" style="width:100%;text-align:left" data-er="${esc(r.id)}"><div class="nm"><div>${esc(r.n)}</div><small>${pp} portion${pp>1?'s':''} · ${nf1(t.p/pp)} g prot. par portion</small></div><div class="kc">${nf(t.k/pp)}<small>kcal/portion</small></div></button></li>`}).join('')
+  $('rlist').innerHTML=rs.length?rs.map(r=>{const t=recTot(r),pp=r.por||1;return `<li><button class="it" style="width:100%;text-align:left" data-er="${esc(r.id)}"><div class="nm"><div>${esc(r.n)}${r.base?'':'<span class="tag">perso</span>'}</div><small>${pp} portion${pp>1?'s':''} · ${nf1(t.p/pp)} g prot. par portion</small></div><div class="kc">${nf(t.k/pp)}<small>kcal/portion</small></div></button></li>`}).join('')
    :'<p class="empty">Pas encore de recette. Commence par le chili ou le poulet rôti du batch cooking.</p>';
 }
 function editRec(id){
-  const r=id?JSON.parse(JSON.stringify(get(id))):{id:'r_'+uid(),n:'',por:4,items:[]};
+  const r=id?JSON.parse(JSON.stringify(findRec(id))):{id:'r_'+uid(),n:'',por:4,items:[],how:''};const isBase=!!r.base;delete r.base;
   const fl=foods();
   const opts=sel=>fl.map(f=>`<option value="${esc(f.id)}"${f.id===sel?' selected':''}>${esc(f.n)}</option>`).join('');
   const draw=()=>{const t=recTot(r),pp=r.por||1;
@@ -710,10 +732,11 @@ function editRec(id){
     <button class="add" id="radd">+ Ingrédient</button>
     <div class="prev"><div><b>${nf(t.k/pp)}</b><small>kcal</small></div><div><b>${nf1(t.p/pp)}</b><small>prot. g</small></div><div><b>${nf1(t.c/pp)}</b><small>gluc. g</small></div><div><b>${nf1(t.f/pp)}</b><small>lip. g</small></div></div>
     <p class="note" style="margin-top:-6px">Par portion. Recette entière : ${nf(t.k)} kcal, ${nf(t.g)} g d’ingrédients crus.</p>
+    <label for="rhow">Préparation</label><textarea id="rhow" rows="4" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--s2);padding:10px 14px;font:15px/1.5 inherit;color:var(--ink);margin-bottom:12px">${esc(r.how||'')}</textarea>
     <button class="btn" id="rsave">Enregistrer</button>
-    ${id?'<button class="btn ghost" id="rdel" style="margin-top:8px">Supprimer la recette</button>':''}`;
+    ${id?`<button class="btn ghost" id="rdel" style="margin-top:8px">${isBase?'Masquer cette recette':'Supprimer la recette'}</button>`:''}`;
     const P=$('panel');
-    $('rn').oninput=e=>r.n=e.target.value;
+    $('rn').oninput=e=>r.n=e.target.value;$('rhow').oninput=e=>r.how=e.target.value;
     $('rp').onchange=e=>{r.por=Math.max(1,parseFloat(e.target.value)||1);draw()};
     P.querySelectorAll('[data-i]').forEach(s=>s.onchange=()=>{r.items[+s.dataset.i].fid=s.value;draw()});
     P.querySelectorAll('[data-g]').forEach(s=>s.onchange=()=>{r.items[+s.dataset.g].g=parseFloat(s.value)||0;draw()});
@@ -723,7 +746,7 @@ function editRec(id){
       const fm={};fl.forEach(f=>fm[f.id]=f);
       r.items=r.items.filter(i=>i.g>0).map(i=>({fid:i.fid,g:i.g,snap:fm[i.fid]?{k:fm[i.fid].k,p:fm[i.fid].p,c:fm[i.fid].c,f:fm[i.fid].f}:i.snap}));
       put(r.id,r);closeSheet();toast('Recette enregistrée')};
-    if(id)$('rdel').onclick=()=>{del(id);closeSheet();toast('Recette supprimée')};
+    if(id)$('rdel').onclick=()=>{if(isBase)put(id,{id,hidden:1});else del(id);closeSheet();toast(isBase?'Recette masquée':'Recette supprimée')};
   };
   draw();openSheet();
 }
@@ -784,7 +807,7 @@ function renderShop(){
   if(st.added.length)groups.push(['Ajouts perso',st.added.map(a=>({...a,mine:1}))]);
   const all=groups.flatMap(g=>g[1]),done=all.filter(i=>st.checked[i.id]).length;
   $('shCount').textContent=done+' / '+all.length+' articles';$('shBar').style.width=(all.length?done/all.length*100:0)+'%';
-  $('shList').innerHTML=groups.map(([r,its])=>`<div class="card"><h2 style="margin-bottom:4px">${esc(r)}</h2>${its.map(i=>`<div class="shi"><button class="sh" role="checkbox" aria-checked="${!!st.checked[i.id]}" data-sh="${esc(i.id)}"><span class="bx">${st.checked[i.id]?'✓':''}</span><span class="tx">${esc(i.n)}</span></button>${i.mine?`<button class="x" data-shd="${esc(i.id)}" aria-label="Retirer">×</button>`:''}</div>`).join('')}</div>`).join('');
+  $('shList').innerHTML=groups.map(([r,its])=>`<div class="card"><h2 style="margin-bottom:4px">${esc(r)}</h2>${its.map(i=>`<div class="shi"><button class="sh" role="checkbox" aria-checked="${!!st.checked[i.id]}" data-sh="${esc(i.id)}"><span class="bx">${st.checked[i.id]?'✓':''}</span><span class="tx">${esc(i.n)}${i.alt?`<small style="display:block;color:var(--mute);font-size:13px;text-decoration:none">Ou : ${esc(i.alt)}</small>`:''}</span></button>${i.mine?`<button class="x" data-shd="${esc(i.id)}" aria-label="Retirer">×</button>`:''}</div>`).join('')}</div>`).join('');
 }
 $('shList').onclick=e=>{const st=shop();const b=e.target.closest('[data-sh]');
   if(b){const id=b.dataset.sh;put('shop',{...st,checked:{...st.checked,[id]:!st.checked[id]}});return}
