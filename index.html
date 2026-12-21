@@ -185,8 +185,10 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <section class="view" id="v-courses">
   <header><h1>Courses</h1><button class="add" id="shReset">Tout décocher</button></header>
-  <div class="card" style="padding:14px 18px"><div class="mh"><h2>Semaine 1</h2><small id="shCount"></small></div><div class="prog"><i id="shBar"></i></div>
-  <p class="note" style="margin-bottom:0">Quantités pour les 7 jours du plan, repas libre exclu. Fais le batch cooking dès le retour des courses.</p></div>
+  <button class="btn" id="plOpen" style="margin-bottom:10px">Planifier mes repas à la maison</button>
+  <div class="seg" id="shMode" style="margin-bottom:8px"><button data-sm="plan">Ma liste</button><button data-sm="type">Semaine type</button></div>
+  <div class="card" style="padding:14px 18px"><div class="mh"><h2 id="shTitle">Semaine 1</h2><small id="shCount"></small></div><div class="prog"><i id="shBar"></i></div>
+  <p class="note" style="margin-bottom:0" id="shNote">Quantités pour les 7 jours du plan, repas libre exclu. Fais le batch cooking dès le retour des courses.</p></div>
   <form id="shForm" class="row" style="margin:12px 0;flex-wrap:nowrap"><input id="shNew" placeholder="Ajouter un article" aria-label="Ajouter un article" style="flex:1"><button class="add" style="height:48px;flex:none">Ajouter</button></form>
   <div id="shList"></div>
 </section>
@@ -539,6 +541,8 @@ const BASE_REC=[
 {id:'r_idee_curry',n:'Curry de poulet aux lentilles',por:5,items:[['poulet',750],['lentilles',200],['tomconc',400],['creme15',100],['oignon',150],['epinards',300],['riz',300]],how:'Fais revenir oignon et poulet en dés avec 2 c. à soupe de curry. Ajoute lentilles, tomates et 500 ml d’eau, 25 min. Ajoute épinards et crème en fin de cuisson. Riz à côté.'},
 {id:'r_idee_boulettes',n:'Boulettes de dinde, sauce tomate et boulgour',por:4,items:[['escdinde',600],['oeuf',60],['tomconc',800],['boulgour',280],['courgette',400],['huile',10]],how:'Mixe la dinde avec l’œuf, ail, persil, sel. Forme des boulettes, dore-les, puis mijote 20 min dans la tomate avec les courgettes. Boulgour 12 min.'},
 {id:'r_idee_porc',n:'Filet mignon à la moutarde, haricots verts et pommes de terre',por:4,items:[['porc_filet',700],['moutarde',40],['creme15',100],['hverts',800],['pdt',1000]],how:'Filet mignon badigeonné de moutarde, 30 min à 190 °C. Sauce : jus de cuisson et crème. Pommes de terre et haricots verts vapeur.'},
+{id:'r_plan_col1',n:'Collation skyr et banane',por:1,items:[['skyr',150],['banane',120]],how:'Un pot de skyr et une banane, à 16 h ou après la séance.'},
+{id:'r_plan_col2',n:'Collation œufs durs, jambon et pomme',por:1,items:[['oeufdur',110],['jambon',80],['pomme',150]],how:'2 œufs durs du batch, 2 tranches de jambon et une pomme.'},
 {id:'r_idee_crevettes',n:'Poêlée crevettes, riz et légumes',por:2,items:[['crevettes',300],['riz',140],['legumes_poelee',500],['sauce_soja',30],['huile',10]],how:'Saute les légumes 8 min, ajoute crevettes et sauce soja 3 min, puis le riz cuit. Option : gingembre et ail.'}
 ].map(r=>({...r,items:r.items.map(([f,g])=>({fid:'b_'+f,g})),base:1}));
 function recipes(){const m={};BASE_REC.forEach(r=>m[r.id]=r);
@@ -842,7 +846,7 @@ $('bkSave').onclick=async()=>{
 };
 function restore(text){let o;try{o=JSON.parse(text)}catch(e){toast('Fichier illisible');return}
   const d=o&&o.data&&typeof o.data==='object'?o.data:o;if(!d||typeof d!=='object'||Array.isArray(d)){toast('Fichier illisible');return}
-  const keys=Object.keys(d).filter(k=>/^(cfg|shop|_lastBackup|[fdmrw]_.+)$/.test(k));if(!keys.length){toast('Aucune donnée trouvée');return}
+  const keys=Object.keys(d).filter(k=>/^(cfg|shop|plan|_lastBackup|[fdmrw]_.+)$/.test(k));if(!keys.length){toast('Aucune donnée trouvée');return}
   keys.forEach(k=>S[k]=d[k]);cache();render();setSync();toast(keys.length+' éléments restaurés')}
 $('bkFile').onchange=async e=>{const f=e.target.files?.[0];if(f)restore(await f.text());e.target.value=''};
 $('bkImport').onclick=()=>{const t=$('bkPaste').value.trim();if(t){restore(t);$('bkPaste').value=''}};
@@ -938,9 +942,61 @@ function drawChart(){
 }
 
 /* ---------- Courses ---------- */
+/* ---------- Planificateur de courses : repas à la maison ---------- */
+const RAYON={};[['Viandes et poissons','poulet boeuf5 roti saumon cabillaud thon jambon escdinde porc_filet crevettes steak'],['Frais','oeuf oeufdur blancoeuf skyr ygrec lait creme15 fblanc'],['Féculents','avoine riz quinoa pates pdt patate wrap lentilles boulgour pain'],['Fruits et légumes','courgette poivron oignon brocoli salade tomate hverts frouges banane pomme legumes poireau carotte epinards legumes_poelee']].forEach(([r,ids])=>ids.split(' ').forEach(i=>RAYON['b_'+i]=r));
+const RORDER=['Viandes et poissons','Frais','Féculents','Fruits et légumes','Épicerie'];
+const ALT_F={b_poulet:'escalopes de dinde',b_boeuf5:'dinde hachée',b_roti:'filet mignon de porc',b_saumon:'truite ou maquereau',b_cabillaud:'colin ou merlu',b_thon:'sardines',b_jambon:'blanc de dinde en tranches',b_skyr:'fromage blanc 0 %',b_ygrec:'skyr',b_riz:'boulgour',b_quinoa:'boulgour ou semoule',b_pates:'pâtes classiques',b_pdt:'patate douce',b_patate:'pommes de terre',b_wrap:'pains pita',b_courgette:'aubergine ou champignons',b_poivron:'tomates',b_brocoli:'chou-fleur ou haricots verts',b_hverts:'brocoli',b_frouges:'1 pomme ou 1 poire',b_banane:'pomme ou poire',b_pomme:'poire ou clémentines',b_amandes:'noix'};
+const PLAN_DEF={pdj:['r_plan_bol','r_plan_bol','r_plan_oats','r_plan_bol','r_plan_pancakes'],dej:['r_plan_box','r_plan_wrap','r_plan_chili','r_idee_curry','r_plan_box'],col:['r_plan_col1','r_plan_col2'],din:['r_plan_omelette','r_plan_saumon','r_plan_pates','r_plan_steak','r_plan_cabillaud']};
+const MEAL_END={pdj:10,dej:14,col:17,din:21};
+function defaultPlan(){const days={},t=new Date(),h=t.getHours(),n={pdj:0,dej:0,col:0,din:0};
+  for(let i=0;i<7;i++){const d=addDays(iso(t),i),o={};for(const[m]of MEALS){o[m]=i===0&&h>=MEAL_END[m]?'':PLAN_DEF[m][n[m]++%PLAN_DEF[m].length]}days[d]=o}
+  return{days}}
+function planList(plan){const agg={};let meals=0;const fm={};foods().forEach(f=>fm[f.id]=f);
+  for(const d in plan.days)for(const[m]of MEALS){const rid=plan.days[d][m];if(!rid)continue;const r=findRec(rid);if(!r)continue;meals++;
+    const k=1/(r.por||1);(r.items||[]).forEach(i=>agg[i.fid]=(agg[i.fid]||0)+i.g*k)}
+  const qty=(f,g)=>{if(f?.u&&f.un){const n=Math.max(1,Math.ceil(g/f.u-0.2));return n+' '+f.un+(n>1&&!/[sx]$|\s/.test(f.un)?'s':'')+(g>=f.u*1.5?' (≈ '+fmtG(g)+')':'')}return fmtG(g)};
+  const groups={};for(const fid in agg){const f=fm[fid],r=RAYON[fid]||'Épicerie';(groups[r]=groups[r]||[]).push({id:'g_'+fid,n:(f?.n||fid).replace(/ \((cru|crues|égouttés|égoutté|moyenne)\)/,'')+' : '+qty(f,agg[fid]),alt:ALT_F[fid]})}
+  return{meals,groups:RORDER.filter(r=>groups[r]).map(r=>[r,groups[r]])}}
+function fmtG(g){if(g>=1000)return(Math.round(g/100)/10).toLocaleString('fr-FR')+' kg';return Math.round(g>=200?g/50*1:g/10)*(g>=200?50:10)+' g'}
+let shopMode=null;
+function openPlanner(){
+  const P=JSON.parse(JSON.stringify(get('plan')||defaultPlan()));
+  // garde 7 jours à partir d'aujourd'hui
+  const t=iso(new Date()),days={};for(let i=0;i<7;i++){const d=addDays(t,i);days[d]=P.days[d]||Object.fromEntries(MEALS.map(([m])=>[m,'']))}P.days=days;
+  const rs=recipes();
+  const opts=(m,sel)=>{const pref=m==='pdj'||m==='col'?rs.filter(r=>(r.por||1)<=1):rs;return pref.map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>${esc(r.n)}</option>`).join('')};
+  const draw=()=>{
+    $('panel').innerHTML=`<div class="ph"><h2>Mes repas à la maison</h2><button class="x" data-close aria-label="Fermer">×</button></div>
+    <p class="note">Décoche les repas où tu n’es pas chez toi et choisis ce que tu manges. La liste de courses est calculée pour ces repas seulement.</p>
+    ${Object.keys(P.days).map(d=>{const o=P.days[d],on=MEALS.some(([m])=>o[m]);return `<div class="card" style="background:var(--s2);padding:12px 14px;margin:8px 0">
+      <div class="mh"><h2 style="font-size:16px">${esc(dayLabel(d)==="Aujourd'hui"?"Aujourd'hui":parse(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'}))}</h2><button class="add" data-dall="${d}" style="height:32px;font-size:13px">${on?'Absent':'À la maison'}</button></div>
+      ${MEALS.map(([m,lab])=>`<div style="display:grid;grid-template-columns:34px 92px minmax(0,1fr);gap:6px;align-items:center;margin-top:6px">
+        <button class="sh" role="checkbox" aria-checked="${!!o[m]}" data-pm="${d}|${m}" aria-label="${esc(lab)}" style="padding:0"><span class="bx">${o[m]?'✓':''}</span></button>
+        <span style="font-size:14px;color:${o[m]?'var(--ink)':'var(--mute)'}">${esc(lab)}</span>
+        ${o[m]?`<select data-pr="${d}|${m}" style="height:40px;font-size:14px;padding:0 8px">${opts(m,o[m])}</select>`:'<span class="note" style="margin:0">absent</span>'}</div>`).join('')}</div>`}).join('')}
+    <button class="btn" id="plSave" style="margin-top:8px">Calculer ma liste</button>
+    ${get('plan')?'<button class="btn ghost" id="plDel" style="margin-top:8px">Revenir à la liste type de la semaine</button>':''}`;
+  };
+  draw();openSheet();
+  const def=m=>P.last?.[m]||PLAN_DEF[m][0];
+  $('panel').onclick=e=>{const a=e.target.closest('[data-dall]');if(a){const o=P.days[a.dataset.dall],on=MEALS.some(([m])=>o[m]);MEALS.forEach(([m])=>o[m]=on?'':def(m));draw();return}
+    const pm=e.target.closest('[data-pm]');if(pm){const[d,m]=pm.dataset.pm.split('|');P.days[d][m]=P.days[d][m]?'':def(m);draw();return}
+    if(e.target.id==='plSave'){shopMode='plan';const st=shop(),ck={...st.checked};Object.keys(ck).forEach(k=>{if(k.startsWith('g_'))delete ck[k]});put('shop',{...st,checked:ck});delete P.last;put('plan',P);closeSheet();renderShop();toast('Liste calculée');return}
+    if(e.target.id==='plDel'){shopMode='type';del('plan');closeSheet();renderShop()}};
+  $('panel').onchange=e=>{const s=e.target.closest('[data-pr]');if(s){const[d,m]=s.dataset.pr.split('|');P.days[d][m]=s.value;P.last=P.last||{};P.last[m]=s.value}};
+}
+
+
 const shop=()=>({checked:{},added:[],...(get('shop')||{})});
 function renderShop(){
-  const st=shop(),groups=SHOP.map(([r,its])=>[r,its.slice()]);
+  const st=shop(),plan=get('plan'),mode=plan?(shopMode||'plan'):'type';
+  $('shMode').style.display=plan?'inline-flex':'none';$('shMode').querySelectorAll('[data-sm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sm===mode));
+  $('plOpen').textContent=plan?'Modifier mes repas à la maison':'Planifier mes repas à la maison';
+  let groups;
+  if(mode==='plan'){const L=planList(plan);groups=L.groups;$('shTitle').textContent='Ma liste';
+    const ds=Object.keys(plan.days).filter(d=>MEALS.some(([m])=>plan.days[d][m]));
+    $('shNote').textContent=`Pour ${L.meals} repas à la maison`+(ds.length?`, du ${parse(ds[0]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})} au ${parse(ds[ds.length-1]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}`:'')+'. Vérifie tes placards avant de partir.'}
+  else{groups=SHOP.map(([r,its])=>[r,its.slice()]);$('shTitle').textContent='Semaine type';$('shNote').textContent='Quantités pour les 7 jours du plan, repas libre exclu. Fais le batch cooking dès le retour des courses.'}
   if(st.added.length)groups.push(['Ajouts perso',st.added.map(a=>({...a,mine:1}))]);
   const all=groups.flatMap(g=>g[1]),done=all.filter(i=>st.checked[i.id]).length;
   $('shCount').textContent=done+' / '+all.length+' articles';$('shBar').style.width=(all.length?done/all.length*100:0)+'%';
@@ -950,6 +1006,8 @@ $('shList').onclick=e=>{const st=shop();const b=e.target.closest('[data-sh]');
   if(b){const id=b.dataset.sh;put('shop',{...st,checked:{...st.checked,[id]:!st.checked[id]}});return}
   const d=e.target.closest('[data-shd]');if(d){const ck={...st.checked};delete ck[d.dataset.shd];put('shop',{...st,checked:ck,added:st.added.filter(a=>a.id!==d.dataset.shd)})}};
 $('shForm').onsubmit=e=>{e.preventDefault();const n=$('shNew').value.trim();if(!n)return;const st=shop();put('shop',{...st,added:[...st.added,{id:'a_'+uid(),n}]});$('shNew').value='';toast('Article ajouté')};
+$('plOpen').onclick=openPlanner;
+$('shMode').onclick=e=>{const b=e.target.closest('[data-sm]');if(b){shopMode=b.dataset.sm;renderShop()}};
 $('shReset').onclick=()=>{const st=shop();if(!Object.values(st.checked).some(Boolean))return;put('shop',{...st,checked:{}});toast('Liste remise à zéro')};
 
 /* ---------- feuille modale ---------- */
