@@ -725,25 +725,37 @@ function detail(){
   const it=pick.item,isR=!!it.rec;
   const quick=isR?[[0.5,'½ portion'],[1,'1 portion'],[1.5,'1,5 portion'],[2,'2 portions']]
     :(it.u?[[it.u,'1 '+it.un],[it.u*2,'2 '+it.un+(/[sx]$/.test(it.un)?'':'s')]]:[]).concat([[50,'50 g'],[100,'100 g'],[150,'150 g'],[200,'200 g']]);
-  $('alist').style.display='none';$('aq').style.display='none';
+  $('alist').style.display='none';$('aq').parentElement.style.display='none';
   $('adet').innerHTML=`<button class="add" id="aback" style="margin-bottom:10px">‹ Changer d’aliment</button>
    <h2>${esc(it.n)}</h2>
    <label for="aw" style="margin-top:12px">${isR?'Nombre de portions':'Poids en grammes'}</label>
    <input id="aw" type="number" inputmode="decimal" step="${isR?0.5:1}" min="0" value="${isR?1:(it.u||100)}">
    <div class="quick">${quick.map(([v,l])=>`<button data-q="${v}">${esc(l)}</button>`).join('')}</div>
+   ${isR?'<h2 style="font-size:16px;margin:12px 0 2px">Ingrédients pour 1 portion</h2><p class="note" style="margin:0 0 4px">Décoche ce que tu n’as pas, ou ajuste les grammes.</p><div id="aings"></div>':''}
    <div class="prev" id="apv"></div>
    <button class="btn" id="aok">Ajouter</button>`;
+  let ings=[];
+  if(isR){const fm={};foods().forEach(f=>fm[f.id]=f);const pp=it.por||1;
+    ings=(it.items||[]).map(i=>({fid:i.fid,f:fm[i.fid]||i.snap,n:fm[i.fid]?.n||'Ingrédient',g:Math.round(i.g/pp),on:true})).filter(x=>x.f);
+    $('aings').innerHTML=ings.map((x,n)=>`<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 84px 18px;gap:6px;align-items:center;margin-top:4px">
+      <button class="sh" role="checkbox" aria-checked="true" data-ig="${n}" aria-label="${esc(x.n)}" style="padding:0"><span class="bx">✓</span></button>
+      <span style="font-size:14px" id="ign${n}">${esc(x.n)}</span>
+      <input type="number" inputmode="decimal" min="0" data-igg="${n}" value="${x.g}" style="height:40px;text-align:right;padding:0 8px" aria-label="Grammes de ${esc(x.n)}"><span class="note" style="margin:0">g</span></div>`).join('');
+    $('aings').onclick=e=>{const b=e.target.closest('[data-ig]');if(!b)return;const x=ings[+b.dataset.ig];x.on=!x.on;b.setAttribute('aria-checked',x.on);b.querySelector('.bx').textContent=x.on?'✓':'';
+      $('ign'+b.dataset.ig).style.cssText='font-size:14px'+(x.on?'':';color:var(--mute);text-decoration:line-through');calc()};
+    $('aings').oninput=e=>{const i=e.target.dataset.igg;if(i==null)return;ings[+i].g=parseFloat(String(e.target.value).replace(',','.'))||0;calc()};}
   const calc=()=>{const v=parseFloat(String($('aw').value).replace(',','.'))||0;let m;
-    if(isR){const t=recTot(it),pp=it.por||1;m={k:t.k/pp*v,p:t.p/pp*v,c:t.c/pp*v,f:t.f/pp*v}}
+    if(isR){m={k:0,p:0,c:0,f:0};ings.forEach(x=>{if(x.on)for(const k of['k','p','c','f'])m[k]+=x.f[k]*x.g/100*v})}
     else m={k:it.k*v/100,p:it.p*v/100,c:it.c*v/100,f:it.f*v/100};
     $('apv').innerHTML=`<div><b>${nf(m.k)}</b><small>kcal</small></div><div><b>${nf1(m.p)}</b><small>prot. g</small></div><div><b>${nf1(m.c)}</b><small>gluc. g</small></div><div><b>${nf1(m.f)}</b><small>lip. g</small></div>`;
     $('aok').disabled=!(v>0);return{v,m}};
   $('aw').oninput=calc;calc();
   $('adet').querySelector('.quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b){$('aw').value=b.dataset.q;calc()}};
-  $('aback').onclick=()=>{pick.item=null;$('adet').innerHTML='';$('alist').style.display='';$('aq').style.display='';$('aq').focus()};
+  $('aback').onclick=()=>{pick.item=null;$('adet').innerHTML='';$('alist').style.display='';$('aq').parentElement.style.display='flex';$('aq').focus()};
   $('aok').onclick=()=>{const{v,m}=calc();if(!(v>0))return;
     const d=day(cur),q=isR?(nf1(v)+' portion'+(v>1?'s':'')):(nf(v)+' g');
-    const e={id:uid(),m:pick.meal,fid:it.id,n:it.n,q,v,k:r1(m.k),p:r1(m.p),c:r1(m.c),f:r1(m.f),at:Date.now()};
+    const off=ings.filter(x=>!x.on).map(x=>x.n.split(/[ ,(]/)[0].toLowerCase());
+    const e={id:uid(),m:pick.meal,fid:it.id,n:it.n+(off.length?' (sans '+off.join(', ')+')':''),q,v,k:r1(m.k),p:r1(m.p),c:r1(m.c),f:r1(m.f),at:Date.now()};
     put('d_'+cur,{...d,entries:[...d.entries,e]});closeSheet();toast(it.n+' ajouté');};
 }
 
