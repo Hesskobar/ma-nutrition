@@ -168,7 +168,7 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 <section class="view" id="v-recettes">
   <header><h1>Recettes</h1><button class="add" id="newRec">+ Nouvelle recette</button></header>
   <p class="note">Les recettes de ton plan et des idées de batch cooking sont déjà là, avec leur préparation. Touche une recette pour l’ajuster, ou crée les tiennes. Ensuite, ajoute « 1 portion » à un repas en un geste.</p>
-  <div class="card"><ul id="rlist"></ul></div>
+  <div id="rlist"></div>
 </section>
 
 <section class="view" id="v-courses">
@@ -495,8 +495,8 @@ function cqSearch(q,have,max){if(q.length<2)return[];const w0=q.split(/\s+/)[0];
   return CQ.filter(f=>!have.has(f.id)&&hit(q,f.s)).sort((a,b)=>(a.s.startsWith(w0)?0:1)-(b.s.startsWith(w0)?0:1)||a.n.length-b.n.length).slice(0,max)}
 const findFood=id=>foods().find(f=>f.id===id)||CQ.find(f=>f.id===id);
 const BASE_REC=[
-{id:'r_plan_box',n:'Box poulet, riz et légumes rôtis (batch)',por:5,items:[['poulet',1000],['riz',350],['courgette',400],['poivron',300],['oignon',200],['brocoli',400],['huile',40]],how:'Four à 200 °C. Marine le poulet (huile, paprika fumé, ail, citron, sel, poivre). Légumes coupés sur une plaque 35 min, poulet 20 à 25 min. Cuis le riz. Répartis en 5 boîtes, congèle celles de jeudi et vendredi.'},
-{id:'r_plan_chili',n:'Chili con carne (batch)',por:4,items:[['boeuf5',500],['hrouges',240],['tomconc',800],['oignon',150],['poivron',150],['riz',280],['huile',10]],how:'Fais revenir oignon et poivron dans l’huile, ajoute le bœuf. Ajoute haricots rouges égouttés, tomates, cumin, paprika, piment. 30 min à feu doux. Sers avec le riz.'},
+{id:'r_plan_box',n:'Box poulet, riz et légumes rôtis',por:5,items:[['poulet',1000],['riz',350],['courgette',400],['poivron',300],['oignon',200],['brocoli',400],['huile',40]],how:'Four à 200 °C. Marine le poulet (huile, paprika fumé, ail, citron, sel, poivre). Légumes coupés sur une plaque 35 min, poulet 20 à 25 min. Cuis le riz. Répartis en 5 boîtes, congèle celles de jeudi et vendredi.'},
+{id:'r_plan_chili',n:'Chili con carne',por:4,items:[['boeuf5',500],['hrouges',240],['tomconc',800],['oignon',150],['poivron',150],['riz',280],['huile',10]],how:'Fais revenir oignon et poivron dans l’huile, ajoute le bœuf. Ajoute haricots rouges égouttés, tomates, cumin, paprika, piment. 30 min à feu doux. Sers avec le riz.'},
 {id:'r_plan_bol',n:'Bol skyr, avoine et fruits rouges',por:1,items:[['skyr',250],['avoine',50],['frouges',100],['amandes',10]],how:'Mélange le skyr et l’avoine, ajoute les fruits rouges (décongelés la veille au frigo) et les amandes.'},
 {id:'r_plan_omelette',n:'Omelette, pommes de terre et salade',por:1,items:[['oeuf',180],['blancoeuf',100],['pdt',300],['salade',80],['huile',10]],how:'Pommes de terre en cubes, 20 min à la vapeur ou à l’eau puis dorées à la poêle. Bats 3 œufs et les blancs, cuis à feu moyen. Salade à côté.'},
 {id:'r_plan_saumon',n:'Saumon au four, quinoa et haricots verts',por:1,items:[['saumon',150],['quinoa',70],['hverts',250],['huile',5]],how:'Saumon 15 min à 200 °C avec citron et aneth. Quinoa 12 min dans l’eau bouillante. Haricots verts vapeur 10 min.'},
@@ -508,9 +508,9 @@ const BASE_REC=[
 {id:'r_plan_pancakes',n:'Pancakes avoine, œufs et banane',por:1,items:[['avoine',60],['oeuf',120],['banane',120],['skyr',150]],how:'Mixe avoine, 2 œufs et banane. Petits pancakes à la poêle antiadhésive, 2 min par face. Sers avec le skyr.'},
 {id:'r_plan_roti',n:'Rôti de dinde, pommes de terre et légumes',por:4,items:[['roti',600],['pdt',1000],['legumes',800],['huile',20]],how:'Rôti 50 à 60 min à 180 °C, pommes de terre et légumes autour avec l’huile. Le reste fait des sandwichs.'},
 {id:'r_plan_soupe',n:'Soupe de légumes maison',por:4,items:[['poireau',400],['carotte',400],['pdt',300],['oignon',100],['huile',10]],how:'Fais suer oignon et poireau, ajoute carottes et pommes de terre, couvre d’eau avec 1 cube de bouillon. 25 min puis mixe. Accompagne de pain complet et jambon ou œufs.'},
-{id:'r_idee_curry',n:'Curry de poulet aux lentilles (batch)',por:5,items:[['poulet',750],['lentilles',200],['tomconc',400],['creme15',100],['oignon',150],['epinards',300],['riz',300]],how:'Fais revenir oignon et poulet en dés avec 2 c. à soupe de curry. Ajoute lentilles, tomates et 500 ml d’eau, 25 min. Ajoute épinards et crème en fin de cuisson. Riz à côté.'},
-{id:'r_idee_boulettes',n:'Boulettes de dinde, sauce tomate et boulgour (batch)',por:4,items:[['escdinde',600],['oeuf',60],['tomconc',800],['boulgour',280],['courgette',400],['huile',10]],how:'Mixe la dinde avec l’œuf, ail, persil, sel. Forme des boulettes, dore-les, puis mijote 20 min dans la tomate avec les courgettes. Boulgour 12 min.'},
-{id:'r_idee_porc',n:'Filet mignon à la moutarde, haricots verts et pommes de terre (batch)',por:4,items:[['porc_filet',700],['moutarde',40],['creme15',100],['hverts',800],['pdt',1000]],how:'Filet mignon badigeonné de moutarde, 30 min à 190 °C. Sauce : jus de cuisson et crème. Pommes de terre et haricots verts vapeur.'},
+{id:'r_idee_curry',n:'Curry de poulet aux lentilles',por:5,items:[['poulet',750],['lentilles',200],['tomconc',400],['creme15',100],['oignon',150],['epinards',300],['riz',300]],how:'Fais revenir oignon et poulet en dés avec 2 c. à soupe de curry. Ajoute lentilles, tomates et 500 ml d’eau, 25 min. Ajoute épinards et crème en fin de cuisson. Riz à côté.'},
+{id:'r_idee_boulettes',n:'Boulettes de dinde, sauce tomate et boulgour',por:4,items:[['escdinde',600],['oeuf',60],['tomconc',800],['boulgour',280],['courgette',400],['huile',10]],how:'Mixe la dinde avec l’œuf, ail, persil, sel. Forme des boulettes, dore-les, puis mijote 20 min dans la tomate avec les courgettes. Boulgour 12 min.'},
+{id:'r_idee_porc',n:'Filet mignon à la moutarde, haricots verts et pommes de terre',por:4,items:[['porc_filet',700],['moutarde',40],['creme15',100],['hverts',800],['pdt',1000]],how:'Filet mignon badigeonné de moutarde, 30 min à 190 °C. Sauce : jus de cuisson et crème. Pommes de terre et haricots verts vapeur.'},
 {id:'r_idee_crevettes',n:'Poêlée crevettes, riz et légumes',por:2,items:[['crevettes',300],['riz',140],['legumes_poelee',500],['sauce_soja',30],['huile',10]],how:'Saute les légumes 8 min, ajoute crevettes et sauce soja 3 min, puis le riz cuit. Option : gingembre et ail.'}
 ].map(r=>({...r,items:r.items.map(([f,g])=>({fid:'b_'+f,g})),base:1}));
 function recipes(){const m={};BASE_REC.forEach(r=>m[r.id]=r);
@@ -715,9 +715,10 @@ $('bkImport').onclick=()=>{const t=$('bkPaste').value.trim();if(t){restore(t);$(
 
 /* ---------- Recettes ---------- */
 function renderRecs(){
-  const rs=recipes();
-  $('rlist').innerHTML=rs.length?rs.map(r=>{const t=recTot(r),pp=r.por||1;return `<li><button class="it" style="width:100%;text-align:left" data-er="${esc(r.id)}"><div class="nm"><div>${esc(r.n)}${r.base?'':'<span class="tag">perso</span>'}</div><small>${pp} portion${pp>1?'s':''} · ${nf1(t.p/pp)} g prot. par portion</small></div><div class="kc">${nf(t.k/pp)}<small>kcal/portion</small></div></button></li>`}).join('')
-   :'<p class="empty">Pas encore de recette. Commence par le chili ou le poulet rôti du batch cooking.</p>';
+  const rs=recipes(),row=r=>{const t=recTot(r),pp=r.por||1;return `<li><button class="it" style="width:100%;text-align:left" data-er="${esc(r.id)}"><div class="nm"><div>${esc(r.n)}${r.base?'':'<span class="tag">perso</span>'}</div><small>${pp>1?pp+' portions · ':''}${nf1(t.p/pp)} g prot. par portion</small></div><div class="kc">${nf(t.k/pp)}<small>kcal/portion</small></div></button></li>`};
+  const sec=(title,sub,list)=>`<div class="card"><h2>${title}</h2><p class="note" style="margin:2px 0 4px">${sub}</p><ul>${list.length?list.map(row).join(''):'<p class="empty">Aucune recette.</p>'}</ul></div>`;
+  $('rlist').innerHTML=sec('Batch cooking','À préparer le dimanche pour plusieurs repas. Quantités pour toutes les portions.',rs.filter(r=>(r.por||1)>1))+
+    sec('À la portion','À faire au jour le jour. Quantités pour 1 repas.',rs.filter(r=>(r.por||1)<=1));
 }
 function editRec(id){
   const r=id?JSON.parse(JSON.stringify(findRec(id))):{id:'r_'+uid(),n:'',por:4,items:[],how:''};const isBase=!!r.base;delete r.base;
