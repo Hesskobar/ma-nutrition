@@ -235,8 +235,8 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 <div class="sheet" id="sheet"><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
 <div class="sheet" id="scanSheet"><div class="panel" role="dialog" aria-modal="true">
   <div class="ph"><h2>Scanner un code-barres</h2><button class="x" id="scanClose" aria-label="Fermer">×</button></div>
-  <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3"><video id="scanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
-    <div style="position:absolute;left:10%;right:10%;top:42%;height:16%;border:2px solid var(--acc);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div>
+  <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:60vh;margin:0 auto"><video id="scanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+    <div style="position:absolute;left:5%;right:5%;top:25%;height:50%;border:3px solid var(--acc);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.3)"></div></div>
   <p class="note" id="scanMsg">Place le code-barres dans le cadre.</p>
   <form id="scanForm" style="display:flex;gap:8px"><input id="scanCode" inputmode="numeric" placeholder="Ou tape les chiffres du code" aria-label="Code-barres" style="flex:1"><button class="add" style="height:48px">OK</button></form>
 </div></div>
