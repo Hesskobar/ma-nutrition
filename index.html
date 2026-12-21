@@ -502,7 +502,7 @@ const sum=es=>es.reduce((t,e)=>({k:t.k+e.k,p:t.p+e.p,c:t.c+e.c,f:t.f+e.f}),{k:0,
 
 /* ---------- état ---------- */
 let view='jour',cur=iso(new Date()),metric='w';
-function go(v){view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+function go(v,fromPop){if(!fromPop&&v!==view)history.pushState({v},'','#'+v);view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));render();scrollTo(0,0);$('scroller').scrollTop=0}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
@@ -645,15 +645,15 @@ let zxP=null,reader=null,scanMeal=null,stream=null,busy=false;
 const loadZx=()=>zxP||(zxP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='zxing.min.js';sc.onload=()=>res(window.ZXing);sc.onerror=rej;document.head.appendChild(sc)}));
 async function scan(meal){
   scanMeal=meal||null;busy=false;$('scanCode').value='';$('scanMsg').textContent='Ouverture de la caméra…';
-  $('scanSheet').classList.add('on');document.body.style.overflow='hidden';
+  $('scanSheet').classList.add('on');document.body.style.overflow='hidden';openLayer();
   try{const Z=await loadZx();const hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);
     reader=new Z.BrowserMultiFormatReader(hints,300);
     await reader.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1280}}},$('scanVideo'),r=>{if(r&&!busy){busy=true;navigator.vibrate?.(60);lookup(r.getText())}});
     $('scanMsg').textContent='Place le code-barres dans le cadre.';
   }catch(e){$('scanMsg').textContent='Caméra indisponible. Autorise l’accès à la caméra, ou tape les chiffres du code ci-dessous.'}
 }
-function stopScan(){try{reader?.reset()}catch(e){}reader=null;$('scanSheet').classList.remove('on');if(!$('sheet').classList.contains('on'))document.body.style.overflow=''}
-$('scanClose').onclick=stopScan;
+function stopScan(keep){try{reader?.reset()}catch(e){}reader=null;$('scanSheet').classList.remove('on');if(!$('sheet').classList.contains('on'))document.body.style.overflow='';if(!keep)closeLayer()}
+$('scanClose').onclick=()=>stopScan();
 $('scanForm').onsubmit=e=>{e.preventDefault();const c=$('scanCode').value.replace(/\D/g,'');if(c.length>=8){busy=true;lookup(c)}};
 async function lookup(code){
   $('scanMsg').textContent='Code '+code+' : recherche du produit…';
@@ -669,7 +669,7 @@ async function lookup(code){
     found(id);
   }catch(e){$('scanMsg').textContent='Pas de connexion à Open Food Facts. Réessaie quand tu as du réseau.';busy=false}
 }
-function found(id){const meal=scanMeal;stopScan();toast('Produit trouvé');
+function found(id){const meal=scanMeal;stopScan(true);toast('Produit trouvé');
   if(meal){if(!$('sheet').classList.contains('on'))openAdd(meal);pick.item=findFood(id);detail()}
   else editFood(id)}
 $('scanFood').onclick=()=>scan(null);
@@ -794,8 +794,16 @@ $('shReset').onclick=()=>{const st=shop();if(!Object.values(st.checked).some(Boo
 
 /* ---------- feuille modale ---------- */
 let lastFocus=null;
-function openSheet(){lastFocus=document.activeElement;$('sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('panel').querySelector('input,select,button')?.focus(),30)}
-function closeSheet(){$('sheet').classList.remove('on');document.body.style.overflow='';pick=null;lastFocus?.focus?.()}
+function openSheet(){openLayer();lastFocus=document.activeElement;$('sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('panel').querySelector('input,select,button')?.focus(),30)}
+function closeSheet(fromPop){$('sheet').classList.remove('on');document.body.style.overflow='';pick=null;lastFocus?.focus?.();if(!fromPop)closeLayer()}
+/* geste retour de l'iPhone : ferme la fenêtre ouverte, sinon revient à l'onglet précédent */
+let skipPop=false;
+function openLayer(){if(!history.state?.layer)history.pushState({layer:1,v:view},'')}
+function closeLayer(){if(!$('sheet').classList.contains('on')&&!$('scanSheet').classList.contains('on')&&history.state?.layer){skipPop=true;history.back()}}
+addEventListener('popstate',e=>{if(skipPop){skipPop=false;return}
+  const sc=$('scanSheet').classList.contains('on'),sh=$('sheet').classList.contains('on');
+  if(sc||sh){if(sc)stopScan(true);if(sh)closeSheet(true);return}
+  go(e.state?.v||(location.hash.slice(1))||'jour',true)});
 $('sheet').onclick=e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet()});
 
@@ -834,8 +842,8 @@ function render(){if(view==='jour')renderDay();else if(view==='aliments')renderF
 
 const hot=null;
 hot?.snapshot?.(()=>({view,cur,metric}));
-const start=d=>{if(d?.cur)cur=d.cur;if(d?.metric)metric=d.metric;go(d?.view||'jour')};
-hot?.ready?hot.ready(start):start(hot?.data??{});
+const start=()=>{const h=location.hash.slice(1),v=['jour','aliments','recettes','courses','suivi'].includes(h)?h:'jour';history.replaceState({v},'','#'+v);go(v,true)};
+start();
 }
 </script>
 </body>
