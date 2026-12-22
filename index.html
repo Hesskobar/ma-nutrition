@@ -110,6 +110,8 @@ nav.tabs span{width:46px;height:30px;border-radius:15px;display:grid;place-conte
 nav.tabs button[aria-current=true]{color:var(--acc)}
 nav.tabs button[aria-current=true] span{background:var(--acc);--d:var(--acc);color:var(--dk)}
 html.app,html.app body{height:100%;overflow:hidden}
+/* écran d'accueil iPhone : iOS ouvre l'appli trop courte (hauteur de la barre d'état) ; 100vh sur html seul la fait grandir. body reste calé sur la zone visible : le menu ne peut pas être coupé. */
+@media (display-mode:standalone),(display-mode:fullscreen){html.app{height:100vh}}
 html.app body{position:fixed;inset:0;display:flex;flex-direction:column}
 html.app #scroller{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:env(safe-area-inset-top)}
 html.app nav.tabs{order:2;position:relative;top:auto;flex:none;border-bottom:0;border-top:1px solid var(--bg);padding-top:0;padding-bottom:max(22px,env(safe-area-inset-bottom))}
