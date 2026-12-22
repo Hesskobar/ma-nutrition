@@ -890,7 +890,9 @@ function openAdd(meal){
 function detail(){
   const it=pick.item,isR=!!it.rec;
   const quick=isR?[[0.5,'½ portion'],[1,'1 portion'],[1.5,'1,5 portion'],[2,'2 portions']]
-    :(it.u?[[it.u,'1 '+it.un],[it.u*2,'2 '+it.un+(/[sx]$/.test(it.un)?'':'s')]]:[]).concat([[50,'50 g'],[100,'100 g'],[150,'150 g'],[200,'200 g']]);
+    :(it.u&&/soupe/.test(it.un)?[[r1(it.u*0.4),'1 c. à café'],[r1(it.u*0.8),'2 c. à café'],[it.u,'1 c. à soupe'],[it.u*2,'2 c. à soupe']]
+      :it.u&&/café/.test(it.un)?[[it.u,'1 c. à café'],[it.u*2,'2 c. à café'],[it.u*3,'1 c. à soupe']]
+      :it.u?[[it.u,'1 '+it.un],[it.u*2,'2 '+it.un+(/[sx]$|\s/.test(it.un)?'':'s')]]:[]).concat(it.u&&it.u<=15?[[5,'5 g'],[10,'10 g'],[20,'20 g']]:[[50,'50 g'],[100,'100 g'],[150,'150 g'],[200,'200 g']]);
   $('alist').style.display='none';$('aq').parentElement.style.display='none';
   $('adet').innerHTML=`<button class="add" id="aback" style="margin-bottom:10px">‹ Changer d’aliment</button>
    <h2>${esc(it.n)}</h2>
