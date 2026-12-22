@@ -95,6 +95,11 @@ ul{list-style:none;margin:6px 0 0;padding:0}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:700}
 input,select{width:100%;height:48px;border-radius:16px;border:2px solid transparent;background:var(--s2);padding:0 14px;font-size:16px;font-weight:600}
 #scroller>.wrap>section>input,#shForm input{background:var(--s1)}
+/* date : l'iPhone agrandit ce champ, le cadre extérieur impose donc sa taille */
+.datef{position:relative;height:48px;border-radius:16px;border:2px solid transparent;background:var(--s2);overflow:hidden}
+.datef:focus-within{border-color:var(--acc)}
+.datef input{-webkit-appearance:none;appearance:none;position:absolute;top:0;left:0;margin:0;width:100%;max-width:100%;height:44px;line-height:44px;border:0;border-radius:0;background:none;text-align:left}
+.datef input::-webkit-date-and-time-value{text-align:left;margin:0}
 input::placeholder{color:var(--mute);opacity:1}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 .search{margin:0 0 10px}
@@ -312,7 +317,7 @@ textarea{width:100%;border-radius:16px;border:2px solid transparent;background:v
   <div class="card">
     <form id="mform">
       <div class="row">
-        <div><label for="mdate">Date</label><input id="mdate" type="date"></div>
+        <div><label for="mdate">Date</label><div class="datef"><input id="mdate" type="date"></div></div>
         <div><label for="mw">Poids (kg)</label><input id="mw" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="91,0"></div>
         <div><label for="mt">Tour de taille (cm)</label><input id="mt" type="number" inputmode="decimal" step="0.5" min="40" max="200" placeholder="facultatif"></div>
       </div>
