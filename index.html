@@ -206,6 +206,16 @@ textarea{width:100%;border-radius:16px;border:2px solid transparent;background:v
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* menus selon le budget */
 body[data-v=menus]{--acc:var(--bl)}
+#v-menus .mq{font-size:30px;line-height:1.1;margin-top:14px}
+.mprog{display:flex;align-items:center;gap:14px}.mprog .segs{flex:1}.mprog .segs i{height:6px;background:var(--s2)}.mprog .segs i.on{background:var(--acc)}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mgrid button{min-height:88px;padding:8px;border-radius:22px;background:var(--s1);font-size:15px;font-weight:800;line-height:1.25}
+.mgrid button:last-child{grid-column:span 2}
+.mlist{display:grid;gap:10px;margin:14px 0}
+.mlist button{min-height:72px;padding:10px 20px;border-radius:22px;background:var(--s1);--d:var(--s1);display:flex;align-items:center;gap:18px;text-align:left}
+.mlist .num{font-size:34px;width:52px;color:var(--acc)}.mlist .i{width:32px;height:32px;color:var(--acc)}.mlist b{font-size:16px;font-weight:800}
+.mgrid [aria-pressed=true],.mlist [aria-pressed=true]{background:var(--acc);--d:var(--acc);color:var(--dk)}
+.mlist [aria-pressed=true] .num,.mlist [aria-pressed=true] .i{color:var(--dk)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips button{min-height:44px;padding:0 15px;border-radius:22px;background:var(--s2);font-size:14px;font-weight:800}
 .chips button[aria-pressed=true]{background:var(--acc);color:var(--dk)}
@@ -1262,7 +1272,7 @@ function priceOf(fid,store){
   const own=get('px')?.[store]?.[fid];if(own>0)return{kg:own,src:'toi'};
   const a=PX.aliments[fid],m=PX.magasins[store];if(!a||!m)return null;
   if(a.p[store])return{kg:a.p[store],src:'releve'};
-  const all=Object.values(PX.magasins);return{kg:a.r*m.i/(all.reduce((t,x)=>t+x.i,0)/all.length),src:'estime'}}
+  return{kg:a.r*m.i/PX.moy,src:'estime'}}
 /* coût d'un besoin en grammes : use = part consommée, pay = prix en caisse (paquets entiers) */
 function costOf(fid,g,store){
   const p=priceOf(fid,store);if(!p)return null;const a=PX.aliments[fid]||{},need=g*(a.y||1),use=need*p.kg/1000;
@@ -1322,24 +1332,33 @@ function solveMenu(c,seed){
   const days={};slots.forEach((s,j)=>{(days[s.d]=days[s.d]||Object.fromEntries(MEALS.map(([m])=>[m,''])))[s.m]=r.a[j].id});
   return days}
 
-let mEdit=null,mTab='sem';
+let mEdit=null,mTab='sem',mStep=0;
+const STORES=['leclerc','carrefour','market','inter','u','auchan','lidl','aldi','monoprix','franprix','autre'];
+const toStep=n=>{mStep=n;renderMenus();$('scroller').scrollTop=0};
 const setCfg=o=>{mEdit={...mEdit,...o};renderMenus()};
 function findMenus(seed){const c={...(mEdit||mcfg())},days=solveMenu(c,seed);
   if(!days){toast('Aucun plat ne correspond');renderMenus();return}
   mEdit=null;mTab='sem';put('menu',{cfg:c,days,seed,at:Date.now()});$('scroller').scrollTop=0}
 const chips=(k,opts,sel,lab)=>`<div class="chips" role="group" aria-label="${lab}">${opts.map(([v,l])=>`<button data-mk="${k}" data-mv="${esc(v)}" aria-pressed="${Array.isArray(sel)?sel.includes(v):sel===v}">${esc(l)}</button>`).join('')}</div>`;
-function menuForm(){const c=mEdit||mcfg();
-  return `<div class="card"><h2>Où fais-tu tes courses ?</h2>${chips('store',Object.entries(PX.magasins).map(([k,v])=>[k,v.n]),c.store,'Magasin')}</div>
-  <div class="card"><h2>Où t’entraînes-tu ?</h2>${chips('lieu',[['non','Pas encore repris'],['salle','Basic-Fit'],['maison','À la maison'],['ext','Dehors']],c.lieu,'Entraînement')}
-    ${c.lieu==='non'?'':`<h2 style="font-size:16px;margin-top:14px">Séances par semaine</h2>${chips('n',[[2,'2'],[3,'3'],[4,'4']],c.n,'Séances par semaine')}`}
-    <p class="note" style="margin-bottom:0">${c.lieu==='non'?`Le menu vise ${nf(mTarget({...c,meals:MCFG.meals}).p)} g de protéines par jour tant que tu n’as pas repris.`:`Le menu vise tes ${nf(goals().p)} g de protéines par jour, avec une collation protéinée les jours de séance.`}</p></div>
-  <div class="card"><h2>Ton budget pour ces courses</h2>
-    <div class="bud"><button class="rd" data-bud="-5" aria-label="Baisser le budget de 5 €">${ico('moins','','b')}</button><div class="num">${nf(c.budget)} <small>€</small></div><button class="rd" data-bud="5" aria-label="Augmenter le budget de 5 €">${ico('plus','','b')}</button></div>
-    ${chips('budget',[[30,'30 €'],[40,'40 €'],[50,'50 €'],[60,'60 €'],[80,'80 €']],c.budget,'Budget')}</div>
-  <div class="card"><h2>Tes repas</h2>${chips('meals',MEALS,c.meals,'Repas à prévoir')}
-    <h2 style="font-size:16px;margin-top:14px">À partir de</h2>${chips('start',[[0,'Aujourd’hui'],[1,'Demain'],[2,'Lundi']],c.start,'Premier jour')}
-    <h2 style="font-size:16px;margin-top:14px">Nombre de jours</h2>${chips('nb',[2,3,4,5,6,7].map(n=>[n,String(n)]),c.nb,'Nombre de jours')}</div>
-  <button class="btn" data-go${c.store&&c.meals.length?'':' disabled'}>${c.store?(c.meals.length?'Trouver mes menus':'Choisis au moins un repas'):'Choisis ton magasin'}</button>
+const REPAS=[['din'],['dej','din'],['pdj','dej','din'],['pdj','dej','col','din']],REPAS_L=['Le dîner','Déjeuner et dîner','Les 3 repas','3 repas et collation'];
+/* questions posées une par une */
+function menuForm(){const c=mEdit,last=mStep===3,ok=[c.store,true,c.meals.length,true][mStep];
+  const step=[
+  ()=>`<h2 class="mq">Où fais-tu tes courses ?</h2><p class="note">Ta liste et tes prix suivent ce magasin.</p>
+    <div class="mgrid">${STORES.filter(k=>PX.magasins[k]).map(k=>`<button data-mk="store" data-mv="${k}" aria-pressed="${c.store===k}">${esc(storeName(k))}</button>`).join('')}</div>`,
+  ()=>`<h2 class="mq">Où t’entraînes-tu ?</h2><p class="note">${c.lieu==='non'?`Le menu vise ${nf(mTarget({...c,meals:MCFG.meals}).p)} g de protéines par jour tant que tu n’as pas repris.`:`Le menu vise tes ${nf(goals().p)} g de protéines par jour, avec une collation protéinée les jours de séance.`}</p>
+    <div class="mlist">${[['non','Pas encore repris','lune'],['salle','Basic-Fit','haltere'],['maison','À la maison','maison'],['ext','Dehors','marche']].map(([v,l,i])=>`<button data-mk="lieu" data-mv="${v}" aria-pressed="${c.lieu===v}">${ico(i)}<b>${l}</b></button>`).join('')}</div>
+    ${c.lieu==='non'?'':`<div class="card"><h2>Séances par semaine</h2>${chips('n',[[2,'2'],[3,'3'],[4,'4']],c.n,'Séances par semaine')}</div>`}`,
+  ()=>`<h2 class="mq">Combien de repas ?</h2><p class="note">Le reste, tu gères comme tu veux.</p>
+    <div class="mlist">${REPAS.map((r,i)=>`<button data-rep="${i}" aria-pressed="${r.join()===c.meals.join()}"><span class="num">${r.length*c.nb}</span><b>${REPAS_L[i]}</b></button>`).join('')}</div>
+    <div class="card"><h2>Ou choisis tes repas</h2>${chips('meals',MEALS,c.meals,'Repas à prévoir')}</div>
+    <div class="card"><h2>Nombre de jours</h2>${chips('nb',[2,3,4,5,6,7].map(n=>[n,String(n)]),c.nb,'Nombre de jours')}
+      <h2 style="margin-top:16px">À partir de</h2>${chips('start',[[0,'Aujourd’hui'],[1,'Demain'],[2,'Lundi']],c.start,'Premier jour')}</div>`,
+  ()=>`<h2 class="mq">Quel est ton budget ?</h2><p class="note">Pour ${c.meals.length*c.nb} repas chez ${esc(c.store==='autre'?'ton magasin':storeName(c.store))}.</p>
+    <div class="card"><div class="bud"><button class="rd" data-bud="-5" aria-label="Baisser le budget de 5 €">${ico('moins','','b')}</button><div class="num">${nf(c.budget)} <small>€</small></div><button class="rd" data-bud="5" aria-label="Augmenter le budget de 5 €">${ico('plus','','b')}</button></div>
+    ${chips('budget',[[30,'30 €'],[40,'40 €'],[50,'50 €'],[60,'60 €'],[80,'80 €']],c.budget,'Budget')}</div>`][mStep]();
+  return `<div class="mprog"><b>${mStep+1} / 4</b><div class="segs" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<=mStep?' class="on"':''}></i>`).join('')}</div></div>${step}
+  <button class="btn" ${last?'data-go':'data-next'}${ok?'':' disabled'} style="margin-top:12px">${last?'Trouver mes menus':ok?'Continuer':mStep?'Choisis au moins un repas':'Choisis ton magasin'}</button>
   ${menu()?'<button class="btn ghost" data-cancel style="margin-top:8px;background:var(--s1)">Garder mon menu actuel</button>':''}`}
 const recMac=r=>{const t=recTot(r),p=r.por||1;return{k:t.k/p,p:t.p/p,c:t.c/p,f:t.f/p}};
 const macLine=t=>`${nf(t.k)} kcal · P ${nf(t.p)} · G ${nf(t.c)} · L ${nf(t.f)}`;
@@ -1358,10 +1377,10 @@ function menuResult(){const M=menu(),c=M.cfg,b=basket(aggOf(M.days),c.store),ds=
     <div class="seg full" style="margin:6px 0 10px"><button data-mt="sem" aria-pressed="${mTab==='sem'}">Mon menu</button><button data-mt="plats" aria-pressed="${mTab==='plats'}">Tous les plats</button></div>`;
   if(mTab==='plats'){const g={pdj:[],main:[],col:[]};recipes().forEach(r=>{const t=recMac(r);if(t.k>0)g[slotOf(r,t.k)].push([r,recCost(r,c.store)])});
     return head+[['pdj','Petits-déjeuners'],['main','Déjeuners et dîners'],['col','Collations et à-côtés']].map(([s,l])=>`<div class="card"><h2>${l}</h2>${g[s].sort((a,b)=>(a[1]??99)-(b[1]??99)).map(([r])=>menuLine(r,c.store,`data-mr="${esc(r.id)}"`,'',r.por>1?` · pour ${r.por}`:'')).join('')}</div>`).join('')+'<p class="note">Prix d’une portion, du moins cher au plus cher.</p>'}
-  const autres=Object.keys(PX.magasins).map(s=>[s,basket(aggOf(M.days),s).pay]).sort((a,b)=>a[1]-b[1]);
+  const autres=STORES.filter(s=>s!=='autre'||c.store===s).map(s=>[s,basket(aggOf(M.days),s).pay]).sort((a,b)=>a[1]-b[1]);
   return head+ds.map(d=>`<div class="card"><div class="mh"><h2>${esc(parse(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase()))}</h2>${isSeance(c,d)?'<span class="tag" style="background:var(--gr)">Séance</span>':''}</div>${MEALS.map(([m,l])=>{const r=findRec(M.days[d][m]);return r?menuLine(r,c.store,`data-mr="${esc(r.id)}" data-md="${d}|${m}"`,l):''}).join('')}</div>`).join('')+
     `<div class="card"><h2>Ce menu dans les autres magasins</h2>${autres.map(([s,v])=>`<div class="cmp"${s===c.store?' aria-current="true"':''}><span>${esc(storeName(s))}</span><b>≈ ${eur(v)}</b></div>`).join('')}</div>
-    <p class="note">Le total compte des paquets entiers : ce qui reste sert la semaine suivante. L’huile, la moutarde et la sauce soja sont comptées à l’usage. ${b.rel} prix sur ${b.n} ont été relevés chez ${esc(storeName(c.store))} en 2026 (Open Prices, ODbL), les autres sont estimés. Touche un prix dans ta liste de courses pour le corriger.</p>`}
+    <p class="note">Le total compte des paquets entiers : ce qui reste sert la semaine suivante. L’huile, la moutarde et la sauce soja sont comptées à l’usage. ${c.store==='autre'?'Pour un autre magasin, tous les prix sont estimés au niveau d’un hypermarché moyen (relevés Open Prices, ODbL).':`${b.rel} prix sur ${b.n} ont été relevés chez ${esc(storeName(c.store))} en 2026 (Open Prices, ODbL), les autres sont estimés.`} Touche un prix dans ta liste de courses pour le corriger.</p>`}
 function renderMenus(){
   if(!Object.keys(PX.magasins).length){$('mnBody').innerHTML='<p class="empty">Chargement des prix…</p>';return}
   if(!menu()&&!mEdit)mEdit=mcfg();
@@ -1369,15 +1388,17 @@ function renderMenus(){
 $('mnBody').onclick=e=>{const q=s=>e.target.closest(s);let b;
   if(b=q('[data-mk]')){const k=b.dataset.mk,v=b.dataset.mv;
     if(k==='meals'){const h=mEdit.meals;setCfg({meals:MEALS.map(x=>x[0]).filter(m=>m===v?!h.includes(m):h.includes(m))})}
-    else setCfg({[k]:k==='store'||k==='lieu'?v:+v});return}
+    else setCfg({[k]:k==='store'||k==='lieu'?v:+v});if(k==='store')toStep(1);return}
+  if(b=q('[data-rep]'))return setCfg({meals:REPAS[+b.dataset.rep].slice()});
+  if(q('[data-next]'))return toStep(mStep+1);
   if(b=q('[data-bud]'))return setCfg({budget:Math.max(10,mEdit.budget+ +b.dataset.bud)});
   if(b=q('[data-go],[data-again]')){b.disabled=true;b.textContent='Je cherche…';setTimeout(()=>findMenus((menu()?.seed||0)+1),40);return}
-  if(q('[data-edit]')){mEdit=mcfg();renderMenus();$('scroller').scrollTop=0;return}
+  if(q('[data-edit]')){mEdit=mcfg();toStep(0);return}
   if(q('[data-cancel]')){mEdit=null;renderMenus();return}
   if(b=q('[data-mt]')){mTab=b.dataset.mt;renderMenus();return}
   if(q('[data-use]')){savePlan({days:JSON.parse(JSON.stringify(menu().days))});go('courses');toast('Liste de courses prête');return}
   if(b=q('[data-mr]'))openDish(b.dataset.mr,b.dataset.md)};
-$('mnBack').onclick=()=>history.length>1&&history.state?.v==='menus'&&history.state.in?history.back():go('courses');
+$('mnBack').onclick=()=>mEdit&&mStep?toStep(mStep-1):history.length>1&&history.state?.v==='menus'&&history.state.in?history.back():go('courses');
 /* fiche d'un plat : macros, prix par ingrédient, préparation, remplacement */
 function openDish(id,at){const r=findRec(id);if(!r)return;const s=mcfg().store,t=recMac(r),e=recCost(r,s),fm=foodMap(),pp=r.por||1;
   let alt='';if(at){const m=at.split('|')[1],k=m==='pdj'||m==='col'?m:'main';
