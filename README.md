@@ -3,7 +3,7 @@
 Petite appli web personnelle de suivi nutritionnel (repas, eau, recettes, courses, poids), pensée pour iPhone.
 
 - Les données restent dans le navigateur de l'appareil (localStorage), chiffrées. Rien n'est envoyé sur ce dépôt.
-- Sécurité (`coffre.js`) : AES-256-GCM, clé protégée par mot de passe (PBKDF2-SHA-256, 600 000 itérations) et, en option, par Face ID (WebAuthn PRF). Les sauvegardes sont chiffrées de la même façon. Mot de passe oublié = données irrécupérables.
+- Sécurité (`coffre.js`) : AES-256-GCM, clé protégée par mot de passe (PBKDF2-SHA-256, 600 000 itérations). Les sauvegardes sont chiffrées de la même façon. Mot de passe oublié = données irrécupérables.
 - Une Content-Security-Policy (`index.html`) bloque tout script en ligne ou externe : le code va dans `app.js` ou `coffre.js`, sans attribut `onclick`. Seul Open Food Facts est joignable.
 - À chaque mise à jour : changer `VERSION` dans `sw.js` et les `?v=` dans `sw.js` et `index.html`.
 - Aliments génériques : table Ciqual de l'ANSES (Licence Ouverte Etalab).

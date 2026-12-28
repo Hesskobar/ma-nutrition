@@ -1,6 +1,6 @@
 // Garde l'appli disponible hors ligne. À chaque mise à jour, changer VERSION ici ET les « ?v= » (ici et dans index.html).
-const VERSION='nutri-v16';
-const FILES=['./','index.html','coffre.js?v=16','app.js?v=16','fonte-titres.woff2','fonte-texte.woff2','ciqual.json','prix.json','zxing.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const VERSION='nutri-v17';
+const FILES=['./','index.html','coffre.js?v=17','app.js?v=17','fonte-titres.woff2','fonte-texte.woff2','ciqual.json','prix.json','zxing.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

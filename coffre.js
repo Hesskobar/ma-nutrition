@@ -1,6 +1,6 @@
 /* Coffre : verrou à l'ouverture et chiffrement des données.
    Une clé aléatoire (AES-256-GCM) chiffre les données. Elle n'est jamais enregistrée telle quelle, seulement
-   « emballée » par une clé tirée du mot de passe (PBKDF2), et en option par une clé tirée de Face ID (WebAuthn PRF).
+   « emballée » par une clé tirée du mot de passe (PBKDF2).
    Mot de passe oublié = données irrécupérables : il n'y a volontairement aucune porte de secours. */
 const Coffre=(()=>{
 const VK='ezko-coffre-v1',CLAIR='ezko-nutri-v1',EK='ezko-essais',IT=600000;
@@ -20,8 +20,6 @@ const dechiffrer=(key,o,usage)=>crypto.subtle.decrypt({name:'AES-GCM',iv:un64(o.
 async function cleMdp(mdp,salt,it){
   const m=await crypto.subtle.importKey('raw',te.encode(mdp.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un64(salt),iterations:it},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function cleFace(prf){const m=await crypto.subtle.importKey('raw',prf,'HKDF',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te.encode('ezko-face')},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 const ouvrirMdp=async(r,mdp)=>aes(await dechiffrer(await cleMdp(mdp,r.salt,r.it),r.code,'code'),true);
 const lireDonnees=async(r,key)=>JSON.parse(td.decode(await dechiffrer(key,r.data,'data')));
 async function nouveau(mdp,data){const raw=rnd(32),key=await aes(raw,true),salt=b64(rnd(16));
@@ -58,9 +56,9 @@ const lireNouveau=()=>{const a=$('vn1').value,b=$('vn2').value,f=faible(a);retur
 
 // gestionnaire de mots de passe (Bitwarden…) : coller remplit tous les champs indiqués
 const COLLER='<button class="add" type="button" id="vcoller">Coller le mot de passe</button>';
-const brancherColler=(ids,dire)=>{$('vcoller').onclick=async()=>{
+const brancherColler=(ids,dire,apres)=>{$('vcoller').onclick=async()=>{
   try{const t=(await navigator.clipboard.readText()).replace(/[\r\n]+$/,'');if(!t){dire('Rien à coller : copie d’abord le mot de passe.');return}
-    ids.forEach(i=>$(i).value=t);dire('Mot de passe collé.');$('vcoller').textContent='Collé ✓'}
+    ids.forEach(i=>$(i).value=t);dire('Mot de passe collé.');if(apres)apres();else $('vcoller').textContent='Collé ✓'}
   catch(e){dire('Touche « Coller » dans la bulle de l’iPhone, ou garde le doigt appuyé sur le champ.')}}};
 const BITW=ouvert=>`<details class="vbw"${ouvert?' open':''}><summary>Créer le mot de passe avec Bitwarden</summary><ol>
   <li>Copie l’adresse de l’appli.<br><button class="add" type="button" id="vurl">Copier l’adresse</button></li>
@@ -69,25 +67,6 @@ const BITW=ouvert=>`<details class="vbw"${ouvert?' open':''}><summary>Créer le 
   <li>Reviens ici.<br>${COLLER}</li></ol></details>`;
 function brancherBitw(dire){brancherColler(['vn1','vn2'],dire);$('vurl').onclick=async()=>{const u=location.origin+location.pathname;
   try{await navigator.clipboard.writeText(u);dire('');$('vurl').textContent='Adresse copiée ✓'}catch(e){dire('Adresse : '+u)}}}
-
-/* ---------- Face ID (WebAuthn PRF) ---------- */
-const faceDispo=async()=>{try{return!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}};
-async function prfFace(id,salt){
-  const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:un64(id),transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:un64(salt)}}}}});
-  const p=c.getClientExtensionResults().prf?.results?.first;if(!p){const e=new Error('prf');e.name='SansPRF';throw e}return p}
-let faceEnAttente=null;
-// deux temps : créer la clé d'accès, puis la relire (l'iPhone peut réclamer un deuxième appui)
-async function activerFace(){
-  if(!faceEnAttente){
-    const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Ma nutrition'},user:{id:te.encode('ezko-nutri'),name:'Ma nutrition',displayName:'Ma nutrition'},
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},timeout:60000,extensions:{prf:{}}}});
-    if(c.getClientExtensionResults().prf?.enabled===false){const e=new Error('prf');e.name='SansPRF';throw e}
-    faceEnAttente={id:b64(c.rawId),salt:b64(rnd(32))}}
-  const f=faceEnAttente,cle=await cleFace(await prfFace(f.id,f.salt));
-  const w=await chiffrer(cle,await crypto.subtle.exportKey('raw',K),'face'),r=lire();
-  r.face={...f,...w};ecrire(r);faceEnAttente=null}
-const desactiverFace=()=>{const r=lire();delete r.face;ecrire(r)};
-const faceActive=()=>!!lire()?.face;
 
 /* ---------- écran de verrouillage ---------- */
 const TETE=(t,p)=>`<svg class="i vic" aria-hidden="true"><use href="#i-cadenas"/></svg><h1>${t}</h1><p class="vp">${p}</p>`;
@@ -108,29 +87,29 @@ function ecranCreation(clair,fini){
     catch(x){msg('Le chiffrement n’a pas abouti. Tes données sont intactes, réessaie.');occupe($('vok'),false,'Chiffrer mes données')}}}
 
 function ecranOuverture(fini){
-  const r=lire();
   $('verrou').innerHTML=`<div class="vb">${TETE('Ma nutrition','Tes données sont chiffrées sur cet iPhone.')}
-   ${r.face?'<button class="btn" id="vface" type="button">Ouvrir avec Face ID</button><p class="vou">ou</p>':''}
    <form id="vform">${USER}${CHAMP('vmdp','Mot de passe','current-password')}
-   <p class="vmsg" id="vmsg" role="alert"></p><button class="btn${r.face?' ghost':''}" id="vok">Ouvrir</button></form>
+   <p class="vmsg" id="vmsg" role="alert"></p><button class="btn" id="vok">Ouvrir</button></form>
    <div style="margin-top:12px">${COLLER}</div>
    <button class="lien" type="button" id="voubli">Mot de passe oublié ?</button><div id="vperdu"></div></div>`;
-  const entrer=async key=>{const r=lire(),d=await lireDonnees(r,key);K=key;marque=r.code.ct;localStorage.removeItem(EK);
+  const entrer=async key=>{const r=lire(),d=await lireDonnees(r,key);K=key;marque=r.code.ct;if(r.face){delete r.face;ecrire(r)} // Face ID, retiré en v17
+    localStorage.removeItem(EK);
     // reste d'une ancienne version : on récupère ce qui manque, puis on efface la copie en clair
     const vieux=litClair();let ajout=false;if(vieux)for(const k in vieux)if(!Object.hasOwn(d,k)){d[k]=vieux[k];ajout=true}
     if(ajout){let ko;await enregistrer(()=>d,x=>ko=x);if(!ko)localStorage.removeItem(CLAIR)}else localStorage.removeItem(CLAIR);
     fini(d,false)};
-  brancherColler(['vmdp'],msg);
+  // rempli d'un coup (Bitwarden, collage) : on vérifie tout de suite. Tapé lettre par lettre : on attend « Ouvrir ».
+  let avant='',dernier='',tid=0;
+  const auto=()=>{clearTimeout(tid);tid=setTimeout(()=>{const v=$('vmdp')?.value;if(v&&v!==dernier&&!$('vok').disabled){dernier=v;$('vform').requestSubmit()}},150)};
+  const rempli=()=>{try{return $('vmdp').matches(':autofill')}catch(e){return false}};
+  $('vmdp').oninput=$('vmdp').onchange=e=>{const v=$('vmdp').value;let i=0;while(i<v.length&&v[i]===avant[i])i++;avant=v;if(v.length-i>3||(e.type==='change'&&rempli()))auto()};
+  brancherColler(['vmdp'],msg,()=>{avant=$('vmdp').value;dernier='';auto()});
   $('vform').onsubmit=async e=>{e.preventDefault();const a=attente();if(a.s){msg(`Trop d’essais. Réessaie dans ${a.s} s.`);return}
     msg('');occupe($('vok'),true,'Ouverture…');let key;
     try{key=await ouvrirMdp(lire(),$('vmdp').value)}
     catch(x){localStorage.setItem(EK,JSON.stringify({n:a.n+1,t:Date.now()}));const s=attente().s;msg(s?`Mot de passe incorrect. Trop d’essais, attends ${s} s.`:'Mot de passe incorrect.');$('vmdp').select()}
     if(key)try{await entrer(key);return}catch(x){msg('Mot de passe correct, mais les données sont illisibles. Ne supprime rien et préviens Claude.')}
     occupe($('vok'),false,'Ouvrir')};
-  if(r.face)$('vface').onclick=async()=>{msg('');$('vface').disabled=true;
-    try{const f=lire().face,cle=await cleFace(await prfFace(f.id,f.salt));await entrer(await aes(await dechiffrer(cle,f,'face'),true));return}
-    catch(x){msg(x.name==='NotAllowedError'||x.name==='AbortError'?'Face ID annulé. Réessaie ou tape ton mot de passe.':'Face ID n’a pas pu ouvrir l’appli. Tape ton mot de passe, puis réactive Face ID dans Suivi.')}
-    $('vface').disabled=false};
   $('voubli').onclick=()=>{$('vperdu').innerHTML=`<div class="card"><p class="note" style="margin-top:0">Regarde d’abord dans Bitwarden. Sans lui, ces données restent illisibles. Tu peux repartir de zéro, puis restaurer une sauvegarde dont tu connais le mot de passe, ou une ancienne sauvegarde sans mot de passe.</p>
      <label for="veff">Tape EFFACER pour tout supprimer de cet iPhone</label><input id="veff" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="button" id="veffok" disabled style="margin-top:10px">Repartir de zéro</button></div>`;
     $('veff').oninput=()=>{$('veffok').disabled=$('veff').value.trim()!=='EFFACER'};
@@ -158,13 +137,13 @@ async function changer(ancien,mdp,getData){
   enPause=true;await vider();
   try{await installer(mdp,getData())}catch(e){return'Le changement n’a pas abouti. Ton ancien mot de passe reste valable.'}
   finally{enPause=false;if(sale)enregistrer(src)}
-  faceEnAttente=null;await enregistrer(getData);return''}
+  await enregistrer(getData);return''}
 
-/* ---------- sauvegardes : même coffre, sans la partie Face ID ---------- */
+/* ---------- sauvegardes : même coffre ---------- */
 async function exporter(){await vider();const{salt,it,code,data}=lire();return{salt,it,code,data}}
 const essayerCle=async c=>{try{return await lireDonnees(c,K)}catch(e){return null}};
 const ouvrirSauvegarde=async(c,mdp)=>{if(!(c.it>=100000&&c.it<=5000000))throw new Error('format');return lireDonnees(c,await ouvrirMdp(c,mdp))};
 
-return{ouvrir,enregistrer,vider,verrouiller,surveiller,changer,exporter,essayerCle,ouvrirSauvegarde,faceDispo,faceActive,activerFace,desactiverFace,existe:()=>!!localStorage.getItem(VK),faceCommencee:()=>!!faceEnAttente,
+return{ouvrir,enregistrer,vider,verrouiller,surveiller,changer,exporter,essayerCle,ouvrirSauvegarde,existe:()=>!!localStorage.getItem(VK),
   formNouveau:()=>BITW()+USER+CHAMP('va','Mot de passe actuel','current-password')+'<div style="height:10px"></div>'+NOUVEAU,brancherVoir,brancherBitw,lireNouveau,CHAMP};
 })();
