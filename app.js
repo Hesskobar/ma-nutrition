@@ -676,8 +676,7 @@ async function restore(text){let o;try{o=JSON.parse(text)}catch(e){toast('Fichie
   $('bform').onsubmit=async e=>{e.preventDefault();$('bok').disabled=true;$('bmsg').textContent='';
     try{const d=await Coffre.ouvrirSauvegarde(o.chiffre,$('bmdp').value);closeSheet();fusionner(d)}
     catch(x){if($('bok')){$('bok').disabled=false;$('bmsg').textContent='Mot de passe incorrect, ou fichier abîmé.'}}}}
-function fusionner(d){if(!d||typeof d!=='object'||Array.isArray(d)){toast('Fichier illisible');return}
-  const keys=Object.keys(d).filter(k=>/^(cfg|shop|plan|menu|px|_lastBackup|[fdmrw]_.+)$/.test(k));if(!keys.length){toast('Aucune donnée trouvée');return}
+function fusionner(d){d=Coffre.propre(d);const keys=Object.keys(d);if(!keys.length){toast('Aucune donnée trouvée');return}
   keys.forEach(k=>S[k]=d[k]);cache();render();setSync();toast(keys.length+' éléments restaurés')}
 $('bkFile').onchange=async e=>{const f=e.target.files?.[0];if(f)restore(await f.text());e.target.value=''};
 $('bkImport').onclick=()=>{const t=$('bkPaste').value.trim();if(t){restore(t);$('bkPaste').value=''}};

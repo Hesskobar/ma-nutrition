@@ -69,6 +69,8 @@ function brancherBitw(dire){brancherColler(['vn1','vn2'],dire);$('vurl').onclick
   try{await navigator.clipboard.writeText(u);dire('');$('vurl').textContent='Adresse copiée ✓'}catch(e){dire('Adresse : '+u)}}}
 
 /* ---------- écran de verrouillage ---------- */
+// ne garde que les données de l'appli dans un fichier importé
+const propre=d=>d&&typeof d==='object'&&!Array.isArray(d)?Object.fromEntries(Object.entries(d).filter(([k])=>/^(cfg|shop|plan|menu|px|_lastBackup|[fdmrw]_.+)$/.test(k))):{};
 const TETE=(t,p)=>`<svg class="i vic" aria-hidden="true"><use href="#i-cadenas"/></svg><h1>${t}</h1><p class="vp">${p}</p>`;
 const msg=t=>{$('vmsg').textContent=t};
 const attente=()=>{let e={};try{e=JSON.parse(localStorage.getItem(EK)||'{}')||{}}catch(x){}const n=e.n||0;
@@ -79,12 +81,29 @@ function ecranCreation(clair,fini){
   $('verrou').innerHTML=`<div class="vb">${TETE('Protège ton appli',clair?'Choisis un mot de passe. Il va chiffrer tes repas, ton poids et tes séances déjà enregistrés. Rien n’est effacé.':'Choisis un mot de passe. Il chiffrera tout ce que tu notes ici.')}
    ${BITW(true)}<form id="vform">${USER}${NOUVEAU}
    <p class="vwarn"><b>Enregistre-le dans Bitwarden avant de continuer.</b> Si tu l’oublies, personne ne pourra récupérer tes données, même pas moi.</p>
-   <p class="vmsg" id="vmsg" role="alert"></p><button class="btn" id="vok">Chiffrer mes données</button></form></div>`;
+   <p class="vmsg" id="vmsg" role="alert"></p><button class="btn" id="vok">Chiffrer mes données</button></form>
+   ${clair?'':'<label class="lien" for="vfile">J’ai déjà une sauvegarde</label><input class="vh" style="position:fixed" id="vfile" type="file" accept="application/json,.json">'}</div>`;
+  if(!clair)$('vfile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){}
+    e.target.value='';if(o?.chiffre)return ecranReprise(o.chiffre,fini);
+    const d=propre(o?.data||o);if(Object.keys(d).length)ecranCreation(d,fini);else msg('Ce fichier n’est pas une sauvegarde de Ma nutrition.')};
   brancherVoir();brancherBitw(msg);
   $('vform').onsubmit=async e=>{e.preventDefault();const n=lireNouveau();if(n.err){msg(n.err);return}
     msg('');occupe($('vok'),true,'Chiffrement…');
     try{const data=clair||{};await installer(n.mdp,data);localStorage.removeItem(CLAIR);localStorage.removeItem(EK);fini(data,true)}
     catch(x){msg('Le chiffrement n’a pas abouti. Tes données sont intactes, réessaie.');occupe($('vok'),false,'Chiffrer mes données')}}}
+
+// nouvel iPhone ou nouvelle adresse : repart d'une sauvegarde chiffrée, avec le même mot de passe
+function ecranReprise(coffre,fini){
+  $('verrou').innerHTML=`<div class="vb">${TETE('Reprends tes données','Tape le mot de passe que tu avais le jour de cette sauvegarde. Il restera celui de l’appli.')}
+   <form id="vform">${USER}${CHAMP('vmdp','Mot de passe','current-password')}
+   <p class="vmsg" id="vmsg" role="alert"></p><button class="btn" id="vok">Reprendre mes données</button></form>
+   <div style="margin-top:12px">${COLLER}</div>
+   <button class="lien" type="button" id="vretour">Retour</button></div>`;
+  brancherColler(['vmdp'],msg);$('vretour').onclick=()=>ecranCreation(litClair(),fini);
+  $('vform').onsubmit=async e=>{e.preventDefault();const m=$('vmdp').value;msg('');occupe($('vok'),true,'Ouverture…');let d;
+    try{d=propre(await ouvrirSauvegarde(coffre,m))}catch(x){msg('Mot de passe incorrect, ou fichier abîmé.')}
+    if(d)try{await installer(m,d);localStorage.removeItem(EK);fini(d,true);return}catch(x){msg('L’enregistrement n’a pas abouti. Réessaie.')}
+    occupe($('vok'),false,'Reprendre mes données')}}
 
 function ecranOuverture(fini){
   $('verrou').innerHTML=`<div class="vb">${TETE('Ma nutrition','Tes données sont chiffrées sur cet iPhone.')}
@@ -144,6 +163,6 @@ async function exporter(){await vider();const{salt,it,code,data}=lire();return{s
 const essayerCle=async c=>{try{return await lireDonnees(c,K)}catch(e){return null}};
 const ouvrirSauvegarde=async(c,mdp)=>{if(!(c.it>=100000&&c.it<=5000000))throw new Error('format');return lireDonnees(c,await ouvrirMdp(c,mdp))};
 
-return{ouvrir,enregistrer,vider,verrouiller,surveiller,changer,exporter,essayerCle,ouvrirSauvegarde,existe:()=>!!localStorage.getItem(VK),
+return{ouvrir,enregistrer,vider,verrouiller,surveiller,changer,exporter,essayerCle,ouvrirSauvegarde,propre,existe:()=>!!localStorage.getItem(VK),
   formNouveau:()=>BITW()+USER+CHAMP('va','Mot de passe actuel','current-password')+'<div style="height:10px"></div>'+NOUVEAU,brancherVoir,brancherBitw,lireNouveau,CHAMP};
 })();
