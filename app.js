@@ -693,7 +693,7 @@ $('scFace').onclick=async()=>{const b=$('scFace');
   if(Coffre.faceActive()){Coffre.desactiverFace();renderSecu();toast('Face ID désactivé');return}
   b.disabled=true;let txt='';
   try{await Coffre.activerFace();toast('Face ID activé')}
-  catch(e){txt=e.name==='SansPRF'?'Ton iPhone ne permet pas à cette appli d’utiliser Face ID pour déchiffrer. Mets iOS à jour, ou garde le mot de passe.'
+  catch(e){txt=e.name==='SansPRF'?'Face ID n’a pas pu créer de clé. Si l’iPhone propose Bitwarden, réessaie en choisissant plutôt « Mots de passe » d’Apple. Sinon, garde le mot de passe.'
     :Coffre.faceCommencee()?'Presque fini : touche « Confirmer » pour un dernier passage de Face ID.':'Face ID n’a pas été activé. Réessaie quand tu veux.'}
   b.disabled=false;renderSecu(txt)};
 $('scDel').onclick=e=>{const b=e.target.closest('[data-dl]');if(b){S._lock=+b.dataset.dl;cache();renderSecu()}};
@@ -701,7 +701,7 @@ $('scLock').onclick=()=>Coffre.verrouiller();
 $('scMdp').onclick=()=>{
   $('panel').innerHTML=`<div class="ph"><h2>${ico('cadenas')}Changer le mot de passe</h2><button class="x" data-close aria-label="Fermer">×</button></div>
   <form id="cform">${Coffre.formNouveau()}<p class="note">Tes anciennes sauvegardes gardent leur ancien mot de passe. Face ID sera à réactiver.</p><p class="vmsg" id="cmsg" role="alert"></p><button class="btn" id="cok">Changer</button></form>`;
-  Coffre.brancherVoir();openSheet();
+  Coffre.brancherVoir();Coffre.brancherBitw(t=>$('cmsg').textContent=t);openSheet();
   $('cform').onsubmit=async e=>{e.preventDefault();const n=Coffre.lireNouveau();if(n.err){$('cmsg').textContent=n.err;return}
     $('cok').disabled=true;const err=await Coffre.changer($('va').value,n.mdp,()=>S);
     if(err){if($('cok')){$('cok').disabled=false;$('cmsg').textContent=err}return}

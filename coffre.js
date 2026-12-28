@@ -56,6 +56,20 @@ const NOUVEAU=`${CHAMP('vn1','Nouveau mot de passe','new-password')}<div style="
 function brancherVoir(){$('vvoir').onclick=()=>{const on=$('vn1').type==='password';['vn1','vn2'].forEach(i=>$(i).type=on?'text':'password');$('vvoir').setAttribute('aria-pressed',on);$('vvoir').textContent=on?'Masquer':'Afficher ce que je tape'}}
 const lireNouveau=()=>{const a=$('vn1').value,b=$('vn2').value,f=faible(a);return f?{err:f}:a.normalize('NFKC')!==b.normalize('NFKC')?{err:'Les deux mots de passe sont différents.'}:{mdp:a}};
 
+// gestionnaire de mots de passe (Bitwarden…) : coller remplit tous les champs indiqués
+const COLLER='<button class="add" type="button" id="vcoller">Coller le mot de passe</button>';
+const brancherColler=(ids,dire)=>{$('vcoller').onclick=async()=>{
+  try{const t=(await navigator.clipboard.readText()).replace(/[\r\n]+$/,'');if(!t){dire('Rien à coller : copie d’abord le mot de passe.');return}
+    ids.forEach(i=>$(i).value=t);dire('Mot de passe collé.');$('vcoller').textContent='Collé ✓'}
+  catch(e){dire('Touche « Coller » dans la bulle de l’iPhone, ou garde le doigt appuyé sur le champ.')}}};
+const BITW=ouvert=>`<details class="vbw"${ouvert?' open':''}><summary>Créer le mot de passe avec Bitwarden</summary><ol>
+  <li>Copie l’adresse de l’appli.<br><button class="add" type="button" id="vurl">Copier l’adresse</button></li>
+  <li>Dans Bitwarden, touche +, puis Identifiant. Nom : Ma nutrition. Colle l’adresse dans le champ du site web.</li>
+  <li>Génère le mot de passe, <b>enregistre</b>, puis copie-le.</li>
+  <li>Reviens ici.<br>${COLLER}</li></ol></details>`;
+function brancherBitw(dire){brancherColler(['vn1','vn2'],dire);$('vurl').onclick=async()=>{const u=location.origin+location.pathname;
+  try{await navigator.clipboard.writeText(u);dire('');$('vurl').textContent='Adresse copiée ✓'}catch(e){dire('Adresse : '+u)}}}
+
 /* ---------- Face ID (WebAuthn PRF) ---------- */
 const faceDispo=async()=>{try{return!!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}};
 async function prfFace(id,salt){
@@ -84,10 +98,10 @@ const occupe=(b,on,t)=>{b.disabled=on;if(t)b.textContent=t};
 
 function ecranCreation(clair,fini){
   $('verrou').innerHTML=`<div class="vb">${TETE('Protège ton appli',clair?'Choisis un mot de passe. Il va chiffrer tes repas, ton poids et tes séances déjà enregistrés. Rien n’est effacé.':'Choisis un mot de passe. Il chiffrera tout ce que tu notes ici.')}
-   <form id="vform">${USER}${NOUVEAU}
-   <p class="vwarn"><b>Note-le dans l’app Mots de passe de ton iPhone.</b> Si tu l’oublies, personne ne pourra récupérer tes données, même pas moi.</p>
+   ${BITW(true)}<form id="vform">${USER}${NOUVEAU}
+   <p class="vwarn"><b>Enregistre-le dans Bitwarden avant de continuer.</b> Si tu l’oublies, personne ne pourra récupérer tes données, même pas moi.</p>
    <p class="vmsg" id="vmsg" role="alert"></p><button class="btn" id="vok">Chiffrer mes données</button></form></div>`;
-  brancherVoir();
+  brancherVoir();brancherBitw(msg);
   $('vform').onsubmit=async e=>{e.preventDefault();const n=lireNouveau();if(n.err){msg(n.err);return}
     msg('');occupe($('vok'),true,'Chiffrement…');
     try{const data=clair||{};await installer(n.mdp,data);localStorage.removeItem(CLAIR);localStorage.removeItem(EK);fini(data,true)}
@@ -99,12 +113,14 @@ function ecranOuverture(fini){
    ${r.face?'<button class="btn" id="vface" type="button">Ouvrir avec Face ID</button><p class="vou">ou</p>':''}
    <form id="vform">${USER}${CHAMP('vmdp','Mot de passe','current-password')}
    <p class="vmsg" id="vmsg" role="alert"></p><button class="btn${r.face?' ghost':''}" id="vok">Ouvrir</button></form>
+   <div style="margin-top:12px">${COLLER}</div>
    <button class="lien" type="button" id="voubli">Mot de passe oublié ?</button><div id="vperdu"></div></div>`;
   const entrer=async key=>{const r=lire(),d=await lireDonnees(r,key);K=key;marque=r.code.ct;localStorage.removeItem(EK);
     // reste d'une ancienne version : on récupère ce qui manque, puis on efface la copie en clair
     const vieux=litClair();let ajout=false;if(vieux)for(const k in vieux)if(!Object.hasOwn(d,k)){d[k]=vieux[k];ajout=true}
     if(ajout){let ko;await enregistrer(()=>d,x=>ko=x);if(!ko)localStorage.removeItem(CLAIR)}else localStorage.removeItem(CLAIR);
     fini(d,false)};
+  brancherColler(['vmdp'],msg);
   $('vform').onsubmit=async e=>{e.preventDefault();const a=attente();if(a.s){msg(`Trop d’essais. Réessaie dans ${a.s} s.`);return}
     msg('');occupe($('vok'),true,'Ouverture…');let key;
     try{key=await ouvrirMdp(lire(),$('vmdp').value)}
@@ -115,7 +131,7 @@ function ecranOuverture(fini){
     try{const f=lire().face,cle=await cleFace(await prfFace(f.id,f.salt));await entrer(await aes(await dechiffrer(cle,f,'face'),true));return}
     catch(x){msg(x.name==='NotAllowedError'||x.name==='AbortError'?'Face ID annulé. Réessaie ou tape ton mot de passe.':'Face ID n’a pas pu ouvrir l’appli. Tape ton mot de passe, puis réactive Face ID dans Suivi.')}
     $('vface').disabled=false};
-  $('voubli').onclick=()=>{$('vperdu').innerHTML=`<div class="card"><p class="note" style="margin-top:0">Regarde d’abord dans l’app Mots de passe de ton iPhone. Sans lui, ces données restent illisibles. Tu peux repartir de zéro, puis restaurer une sauvegarde dont tu connais le mot de passe, ou une ancienne sauvegarde sans mot de passe.</p>
+  $('voubli').onclick=()=>{$('vperdu').innerHTML=`<div class="card"><p class="note" style="margin-top:0">Regarde d’abord dans Bitwarden. Sans lui, ces données restent illisibles. Tu peux repartir de zéro, puis restaurer une sauvegarde dont tu connais le mot de passe, ou une ancienne sauvegarde sans mot de passe.</p>
      <label for="veff">Tape EFFACER pour tout supprimer de cet iPhone</label><input id="veff" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="button" id="veffok" disabled style="margin-top:10px">Repartir de zéro</button></div>`;
     $('veff').oninput=()=>{$('veffok').disabled=$('veff').value.trim()!=='EFFACER'};
     $('veffok').onclick=()=>{[VK,CLAIR,EK].forEach(k=>localStorage.removeItem(k));location.reload()};$('veff').scrollIntoView({block:'center'})}}
@@ -150,5 +166,5 @@ const essayerCle=async c=>{try{return await lireDonnees(c,K)}catch(e){return nul
 const ouvrirSauvegarde=async(c,mdp)=>{if(!(c.it>=100000&&c.it<=5000000))throw new Error('format');return lireDonnees(c,await ouvrirMdp(c,mdp))};
 
 return{ouvrir,enregistrer,vider,verrouiller,surveiller,changer,exporter,essayerCle,ouvrirSauvegarde,faceDispo,faceActive,activerFace,desactiverFace,existe:()=>!!localStorage.getItem(VK),faceCommencee:()=>!!faceEnAttente,
-  formNouveau:()=>USER+CHAMP('va','Mot de passe actuel','current-password')+'<div style="height:10px"></div>'+NOUVEAU,brancherVoir,lireNouveau,CHAMP};
+  formNouveau:()=>BITW()+USER+CHAMP('va','Mot de passe actuel','current-password')+'<div style="height:10px"></div>'+NOUVEAU,brancherVoir,brancherBitw,lireNouveau,CHAMP};
 })();
