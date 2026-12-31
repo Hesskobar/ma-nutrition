@@ -247,11 +247,62 @@ function foods(){
   return Object.values(m).sort((a,b)=>a.n.localeCompare(b.n,'fr'));
 }
 let CQ=[];
-fetch('ciqual.json').then(r=>r.json()).then(a=>{CQ=a.map(([code,n,k,p,c,f])=>({id:'q_'+code,n,k,p,c,f,u:0,un:'',cq:1,s:norm(n)}));render()}).catch(()=>{});
-const hit=(q,n)=>q.split(/\s+/).every(w=>n.includes(w));
-function cqSearch(q,have,max){if(q.length<2)return[];const w0=q.split(/\s+/)[0];
-  return CQ.filter(f=>!have.has(f.id)&&hit(q,f.s)).sort((a,b)=>(a.s.startsWith(w0)?0:1)-(b.s.startsWith(w0)?0:1)||a.n.length-b.n.length).slice(0,max)}
-const findFood=id=>foods().find(f=>f.id===id)||CQ.find(f=>f.id===id);
+fetch('ciqual.json').then(r=>r.json()).then(a=>{CQ=a.map(([code,n,k,p,c,f])=>({id:'q_'+code,n,k,p,c,f,u:0,un:'',cq:1,}));render()}).catch(()=>{});
+/* ---------- recherche : tous les mots tapés, dans n'importe quel ordre, sans accents, au singulier comme au pluriel ---------- */
+const VIDES=new Set(['de','du','des','d','la','le','les','l','a','au','aux','et','en','un','une']);
+const mots=s=>norm(String(s||'')).replace(/œ/g,'oe').replace(/æ/g,'ae').split(/[^a-z0-9]+/).filter(Boolean);
+const rac=w=>w.length<4?w:w.replace(/[sx]$/,'').replace(/e+$/,''); // fumés, fumée, fumées -> fum
+const MOTS=new Map();const motsDe=n=>{let m=MOTS.get(n);if(!m){const w=mots(n);m={w,r:w.map(rac)};MOTS.set(n,m)}return m};
+// une lettre de trop, manquante, différente, ou deux inversées
+function proche(a,b){if(Math.abs(a.length-b.length)>1||a===b)return a===b;let i=0;while(i<a.length&&a[i]===b[i])i++;
+  const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)||(x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))}
+function note(qs,n,flou){const{w,r}=motsDe(n);let t=0;
+  for(const q of qs){const k=rac(q);let b=0;
+    for(let i=0;i<w.length;i++){const v=r[i]===k?6:w[i].startsWith(q)?3:q.length>2&&w[i].includes(q)?1:flou&&q.length>4&&(proche(q,w[i])||proche(k,r[i]))?1:0;if(v)b=Math.max(b,v+(i?0:1))}
+    if(!b)return 0;t+=b}
+  return t}
+function trier(liste,q){const tous=mots(q),qs=tous.filter(w=>!VIDES.has(w));if(!qs.length)qs.push(...tous);if(!qs.length)return liste;
+  const f=flou=>liste.map(x=>[note(qs,x.n,flou),x]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]||a[1].n.length-b[1].n.length).map(x=>x[1]);
+  const r=f(false);return r.length?r:f(true)}
+const cqSearch=(q,have)=>mots(q).join('').length<2?[]:trier(CQ.filter(f=>!have.has(f.id)),q);
+
+/* ---------- produits du commerce : recherche par nom dans Open Food Facts ---------- */
+const OFF_URL=(q,page)=>'https://search.openfoodfacts.org/search?'+new URLSearchParams({q,langs:'fr,en',boost_phrase:'true',page_size:40,page,fields:'code,product_name,product_name_fr,brands,nutriments,serving_quantity'});
+const OFFQ=new Map(),OFFP=new Map();let offT=0,offCtl=null;
+const offQ=q=>q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' '); // retire aussi la syntaxe spéciale du moteur
+function offItem(p){const code=String(p.code||''),n=p.nutriments||{};if(!/^\d{4,24}$/.test(code))return null;
+  const num=v=>v==null||v===''||!isFinite(v)?null:+v;
+  const kc=num(n['energy-kcal_100g'])??(num(n.energy_100g)!=null?n.energy_100g/4.184:null),pr=num(n.proteins_100g),c=num(n.carbohydrates_100g),f=num(n.fat_100g);
+  if(kc==null||pr==null||c==null||f==null||kc<0||kc>950||[pr,c,f].some(v=>v<0||v>100))return null; // fiche incomplète ou absurde
+  const th=4*pr+4*c+9*f;if(kc<th*.5-10||th>10&&kc>th*2+80)return null; // calories incohérentes avec les macros (souvent des kJ saisis en kcal)
+  const nom=String(p.product_name_fr||p.product_name||'').trim();if(!/\p{L}{2}/u.test(nom))return null;
+  let m=String(Array.isArray(p.brands)?p.brands[0]||'':p.brands||'').split(',')[0].replace(/^[a-z]{2}:/,'').replace(/-/g,' ').trim();
+  if(mots(nom).join('').includes(mots(m).join('')))m='';else m=m[0].toUpperCase()+m.slice(1); // « xx:marque-repere » -> « Marque repere »
+  const sq=parseFloat(p.serving_quantity)||0;
+  return{id:'off_'+code,n:[nom,m].filter(Boolean).join(' · '),k:r1(kc),p:r1(pr),c:r1(c),f:r1(f),u:sq>0?r1(sq):0,un:sq>0?'portion':'',ean:code,off:1}}
+async function offCharger(q,maj){const e=OFFQ.get(q);e.st='charge';maj();
+  offCtl?.abort();const ctl=offCtl=new AbortController(),stop=setTimeout(()=>ctl.abort('lent'),12000);
+  const lire=async()=>{const r=await fetch(OFF_URL(q+(e.debut?'*':''),e.page+1),{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);
+    const d=await r.json();if(!Array.isArray(d.hits))throw new Error('réponse');return d};
+  try{let d=await lire();
+    if(!e.page&&d.hits.length<10&&/[^ ]{3}$/.test(q)){e.debut=1;const l=await lire();if(l.hits.length>d.hits.length)d={...l,hits:[...d.hits,...l.hits]};else e.debut=0} // dernier mot pas fini : « saum » -> « saum* »
+    const cle=x=>mots(x.n).join(' ')+x.k,vus=new Set(e.items.map(cle));
+    for(const h of d.hits){const x=offItem(h);if(x&&!vus.has(cle(x))){vus.add(cle(x));e.items.push(x);OFFP.set(x.id,x)}}
+    e.page++;e.fin=e.page>=(d.page_count||0);e.st='ok';
+  }catch(x){e.st=ctl.signal.aborted&&ctl.signal.reason!=='lent'?'attente':'erreur'}
+  clearTimeout(stop);maj()}
+// lance la recherche une fois la frappe terminée ; une recherche déjà faite ressort aussitôt
+function offCherche(txt,maj){clearTimeout(offT);const q=offQ(txt);if(q.replace(/ /g,'').length<3)return null;
+  let e=OFFQ.get(q);if(!e)OFFQ.set(q,e={q,items:[],page:0,fin:false,st:'attente'});
+  if(e.st==='attente')offT=setTimeout(()=>offCharger(q,maj),700);
+  return e}
+const offPied=e=>e.st==='erreur'?'<p class="empty">Open Food Facts ne répond pas. Vérifie ta connexion, puis réessaie.</p><button class="add" type="button" data-offplus>Réessayer</button>'
+  :e.st!=='ok'?'<p class="empty" role="status">Recherche des produits…</p>'
+  :(e.items.length?'':'<p class="empty">Aucun produit avec des valeurs complètes'+(e.fin?'.':' pour l’instant.')+'</p>')+(e.fin?'':'<button class="add" type="button" data-offplus>Plus de produits</button>');
+const titre=t=>`<h3 class="gr">${t}</h3>`;
+const CQMAX=6; // les produits du commerce restent visibles sans trop défiler
+
+const findFood=id=>foods().find(f=>f.id===id)||CQ.find(f=>f.id===id)||OFFP.get(id);
 const BASE_REC=[
 {id:'r_plan_box',n:'Box poulet, riz et légumes rôtis',por:5,items:[['poulet',1000],['riz',350],['courgette',400],['poivron',300],['oignon',200],['brocoli',400],['huile',40]],how:'Four à 200 °C. Marine le poulet (huile, paprika fumé, ail, citron, sel, poivre). Légumes coupés sur une plaque 35 min, poulet 20 à 25 min. Cuis le riz. Répartis en 5 boîtes, congèle celles de jeudi et vendredi.'},
 {id:'r_plan_chili',n:'Chili con carne',por:4,items:[['boeuf5',500],['hrouges',240],['tomconc',800],['oignon',150],['poivron',150],['riz',280],['huile',10]],how:'Fais revenir oignon et poivron dans l’huile, ajoute le bœuf. Ajoute haricots rouges égouttés, tomates, cumin, paprika, piment. 30 min à feu doux. Sers avec le riz.'},
@@ -516,17 +567,24 @@ function openAdd(meal){
   <div class="pick" id="alist"></div><div id="adet"></div>`;
   pick={meal,item:null};openSheet();
   const fm=foodMap();
-  const list=()=>{const q=norm($('aq').value.trim());
-    const rs=recipes().filter(r=>hit(q,norm(r.n))).map(r=>({...r,rec:1}));
-    const fs=foods().filter(f=>hit(q,norm(f.n)));
-    const all=[...rs,...fs,...cqSearch(q,new Set(fs.map(f=>f.id)),60)];
-    $('alist').innerHTML=all.length?all.map(f=>{if(f.rec){const t=recTot(f),pp=f.por||1;const c=recCat(f,fm);return `<button data-pid="${esc(f.id)}">${ico(recIco(f,c),CATS[c][2])}<div class="nm"><div>${esc(f.n)}<span class="tag">recette</span></div><small>${nf(t.k/pp)} kcal · ${nf1(t.p/pp)} g prot. par portion</small></div></button>`}
-      return `<button data-pid="${esc(f.id)}">${foodIco(f.n)}<div class="nm"><div>${esc(f.n)}${f.cq?'<span class="tag">Ciqual</span>':''}</div><small>${nf(f.k)} kcal · ${nf1(f.p)} P · ${nf1(f.c)} G · ${nf1(f.f)} L /100 g</small></div></button>`}).join('')
-      :`<p class="empty">Aucun résultat. Essaie un autre mot, ou crée l’aliment dans l’onglet Aliments.</p>`;
+  let cqTout=false,vu='';
+  const ligne=f=>{if(f.rec){const t=recTot(f),pp=f.por||1;const c=recCat(f,fm);return `<button data-pid="${esc(f.id)}">${ico(recIco(f,c),CATS[c][2])}<div class="nm"><div>${esc(f.n)}<span class="tag">recette</span></div><small>${nf(t.k/pp)} kcal · ${nf1(t.p/pp)} g prot. par portion</small></div></button>`}
+    return `<button data-pid="${esc(f.id)}">${foodIco(f.n)}<div class="nm"><div>${esc(f.n)}</div><small>${nf(f.k)} kcal · ${nf1(f.p)} P · ${nf1(f.c)} G · ${nf1(f.f)} L /100 g</small></div></button>`};
+  const dessine=o=>{const q=$('aq').value.trim();
+    const mine=trier([...recipes().map(r=>({...r,rec:1})),...foods()],q),have=new Set(mine.map(f=>f.id)),cq=cqSearch(q,have);
+    const off=o?o.items.filter(f=>!have.has(f.id)):[];
+    $('alist').innerHTML=(mine.length?(q?titre('Tes aliments et recettes'):'')+mine.map(ligne).join(''):'')
+      +(cq.length?titre('Aliments simples')+(cqTout?cq:cq.slice(0,CQMAX)).map(ligne).join('')+(cq.length>CQMAX&&!cqTout?`<button class="add" type="button" data-cqtout>Voir les ${cq.length-CQMAX} autres</button>`:''):'')
+      +(o?titre('Produits du commerce')+off.map(ligne).join('')+offPied(o):'')
+      ||`<p class="empty">Aucun résultat. Essaie un autre mot, ou crée l’aliment dans l’onglet Aliments.</p>`;
   };
+  const maj=()=>{if($('aq')&&$('alist')&&pick&&!pick.item)dessine(OFFQ.get(offQ($('aq').value)))};
+  const list=()=>{const q=$('aq').value.trim();if(q!==vu){vu=q;cqTout=false;$('alist').scrollTop=0}dessine(offCherche(q,maj))};
   $('aq').oninput=list;list();
   $('ascan').onclick=()=>scan(meal);
-  $('alist').onclick=e=>{const b=e.target.closest('[data-pid]');if(!b)return;const id=b.dataset.pid;
+  $('alist').onclick=e=>{if(e.target.closest('[data-cqtout]')){cqTout=true;maj();return}
+    if(e.target.closest('[data-offplus]')){offCharger(offQ($('aq').value),maj);return}
+    const b=e.target.closest('[data-pid]');if(!b)return;const id=b.dataset.pid;
     const it=id.startsWith('r_')?{...findRec(id),rec:1}:findFood(id);if(!it)return;pick.item=it;detail()};
 }
 function detail(){
@@ -566,13 +624,21 @@ function detail(){
     const d=day(cur),q=isR?(nf1(v)+' portion'+(v>1?'s':'')):(nf(v)+' g');
     const off=ings.filter(x=>!x.on).map(x=>x.n.split(/[ ,(]/)[0].toLowerCase());
     const e={id:uid(),m:pick.meal,fid:it.id,n:it.n+(off.length?' (sans '+off.join(', ')+')':''),q,v,k:r1(m.k),p:r1(m.p),c:r1(m.c),f:r1(m.f),at:Date.now()};
+    if(it.off&&!get('f_'+it.id)){const{off:_,...f}=it;S['f_'+it.id]=f} // un produit mangé rejoint « Tes aliments »
     put('d_'+cur,{...d,entries:[...d.entries,e]});closeSheet();toast(it.n+' ajouté');};
 }
 
 /* ---------- Aliments ---------- */
-function renderFoods(){
-  const q=norm($('fq').value.trim());let fs=foods().filter(f=>hit(q,norm(f.n)));fs=fs.concat(cqSearch(q,new Set(fs.map(f=>f.id)),100));
-  $('flist').innerHTML=fs.map(f=>`<li><button class="it" style="width:100%;text-align:left" data-ef="${esc(f.id)}">${foodIco(f.n)}<div class="nm"><div>${esc(f.n)}${f.cq?'<span class="tag">Ciqual</span>':f.base?'':'<span class="tag">perso</span>'}</div><small>${nf1(f.p)} g prot. · ${nf1(f.c)} g gluc. · ${nf1(f.f)} g lip.${f.u?' · 1 '+esc(f.un)+' = '+nf(f.u)+' g':''}</small></div><div class="kc">${nf(f.k)}<small>kcal</small></div></button></li>`).join('')||'<p class="empty">Aucun aliment trouvé.</p>';
+let fTout=false,fVu='';
+const fMaj=()=>{if(view==='aliments')dessineFoods(OFFQ.get(offQ($('fq').value)))};
+function renderFoods(){const q=$('fq').value.trim();if(q!==fVu){fVu=q;fTout=false}dessineFoods(offCherche(q,fMaj))}
+function dessineFoods(o){
+  const q=$('fq').value.trim(),mine=trier(foods(),q),have=new Set(mine.map(f=>f.id)),cq=cqSearch(q,have),off=o?o.items.filter(f=>!have.has(f.id)):[];
+  const li=f=>`<li><button class="it" style="width:100%;text-align:left" data-ef="${esc(f.id)}">${foodIco(f.n)}<div class="nm"><div>${esc(f.n)}${f.cq||f.off||f.base?'':'<span class="tag">perso</span>'}</div><small>${nf1(f.p)} g prot. · ${nf1(f.c)} g gluc. · ${nf1(f.f)} g lip.${f.u?' · 1 '+esc(f.un)+' = '+nf(f.u)+' g':''}</small></div><div class="kc">${nf(f.k)}<small>kcal</small></div></button></li>`;
+  $('flist').innerHTML=(mine.length?(q?`<li>${titre('Tes aliments')}</li>`:'')+mine.map(li).join(''):'')
+    +(cq.length?`<li>${titre('Aliments simples')}</li>`+(fTout?cq:cq.slice(0,CQMAX)).map(li).join('')+(cq.length>CQMAX&&!fTout?`<li><button class="add" type="button" data-cqtout>Voir les ${cq.length-CQMAX} autres</button></li>`:''):'')
+    +(o?`<li>${titre('Produits du commerce')}</li>`+off.map(li).join('')+`<li>${offPied(o)}</li>`:'')
+    ||'<li class="empty">Aucun aliment trouvé.</li>';
 }
 function editFood(id){
   const f=id?findFood(id):{n:'',k:'',p:'',c:'',f:'',u:'',un:''};
@@ -589,7 +655,7 @@ function editFood(id){
   <div class="row" style="margin-top:8px"><div><label for="fun">Unité (facultatif)</label><input id="fun" value="${esc(f.un)}" placeholder="pot, tranche…"></div>
   <div><label for="fu">Poids d’une unité (g)</label><input id="fu" type="number" inputmode="decimal" step="any" value="${esc(f.u||'')}"></div></div>
   <button class="btn" style="margin-top:14px">Enregistrer</button>
-  ${id&&!f.cq?`<button type="button" class="btn ghost" id="fdel" style="margin-top:8px">${f.base?'Masquer de la liste':'Supprimer'}</button>`:''}</form>`;
+  ${id&&!f.cq&&!f.off?`<button type="button" class="btn ghost" id="fdel" style="margin-top:8px">${f.base?'Masquer de la liste':'Supprimer'}</button>`:''}</form>`;
   openSheet();
   setupPhoto();
   const num=i=>parseFloat(String($(i).value).replace(',','.'))||0;
@@ -1057,7 +1123,9 @@ $('meals').onclick=e=>{const a=e.target.closest('[data-add]');if(a)return openAd
 $('copyY').onclick=()=>{const y=day(addDays(cur,-1));put('d_'+cur,{...day(cur),entries:y.entries.map(e=>({...e,id:uid(),at:Date.now()}))});toast('Repas d’hier repris')};
 $('fq').oninput=renderFoods;
 $('newFood').onclick=()=>editFood(null);
-$('flist').onclick=e=>{const b=e.target.closest('[data-ef]');if(b)editFood(b.dataset.ef)};
+$('flist').onclick=e=>{if(e.target.closest('[data-cqtout]')){fTout=true;fMaj();return}
+  if(e.target.closest('[data-offplus]')){offCharger(offQ($('fq').value),fMaj);return}
+  const b=e.target.closest('[data-ef]');if(b)editFood(b.dataset.ef)};
 $('newRec').onclick=()=>editRec(null);
 $('rlist').onclick=e=>{const b=e.target.closest('[data-er]');if(b)editRec(b.dataset.er)};
 $('mform').onsubmit=e=>{e.preventDefault();const d=$('mdate').value||iso(new Date());
