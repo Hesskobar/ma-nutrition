@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seul le code de ce dossier peut s'exécuter, et l'appli ne peut parler qu'à elle-même et à Open Food Facts. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15121c">
@@ -158,6 +158,8 @@ html.app .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 .pick .nm{flex:1;min-width:0}
 .pick .nm div{font-weight:700;font-size:15px;line-height:1.35}
 .pick small{color:var(--mute);font-size:13px;font-weight:600}
+.gr{font-size:13px;font-weight:800;color:var(--mute);margin:14px 0 4px}
+.pick .add{width:auto;display:inline-flex;margin:6px 0}
 .tag{font-size:11px;font-weight:800;color:var(--dk);background:var(--acc);border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .quick button{height:44px;padding:0 14px;border-radius:22px;background:var(--s2);font-size:14px;font-weight:700}
@@ -328,8 +330,8 @@ body.ferme nav.tabs,body.ferme #scroller{display:none!important}
 
 <section class="view" id="v-aliments">
   <header><h1>Aliments</h1><div class="row" style="flex-wrap:nowrap;gap:6px;flex:none"><button class="rd" id="scanFood" aria-label="Scanner un code-barres"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg></button><button class="rd on" id="newFood" aria-label="Nouvel aliment"><svg class="i b" aria-hidden="true"><use href="#i-plus"/></svg></button></div></header>
-  <input class="search" id="fq" type="search" placeholder="Rechercher (ex. : poulet cru, skyr)" aria-label="Rechercher un aliment">
-  <p class="note">Tes aliments s’affichent ici. Tape au moins 2 lettres pour chercher aussi dans les 3 341 aliments de la table Ciqual (ANSES). Valeurs pour 100 g : touche un aliment pour les modifier selon ton étiquette.</p>
+  <input class="search" id="fq" type="search" placeholder="Rechercher (ex. : saumon fumé, skyr)" aria-label="Rechercher un aliment">
+  <p class="note">Tes aliments s’affichent ici. Tape un mot pour chercher aussi dans les 3 341 aliments simples (table Ciqual de l’ANSES) et dans les produits du commerce (Open Food Facts). Valeurs pour 100 g : touche un aliment pour les modifier selon ton étiquette.</p>
   <div class="card"><ul id="flist"></ul></div>
 </section>
 
@@ -437,7 +439,7 @@ body.ferme nav.tabs,body.ferme #scroller{display:none!important}
 </div></div>
 <div class="toast" id="toast"></div>
 
-<script src="coffre.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="coffre.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
